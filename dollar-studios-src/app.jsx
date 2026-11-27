@@ -1,5 +1,5 @@
 const { useState, useEffect, useRef, useContext, createContext, useCallback, Fragment } = React;
-const { motion, AnimatePresence, MotionConfig, useScroll, useTransform, useInView, animate, useReducedMotion } = Motion;
+const { motion, AnimatePresence, MotionConfig, useScroll, useTransform, useInView, animate, useReducedMotion, useMotionValue, useSpring } = Motion;
 
 /* ================================================================
    DATA
@@ -172,114 +172,144 @@ function CountUp({ to, dec = 0, plain }) {
   return <span ref={ref}>{plain ? Math.round(v) : fmt(v, dec)}</span>;
 }
 
-const Reveal = ({ children, delay = 0, y = 28, className, as = 'div', ...rest }) => {
+const Reveal = ({ children, delay = 0, y = 70, className, as = 'div', ...rest }) => {
   const M = motion[as];
-  return <M className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-8% 0px' }} transition={{ duration: 0.9, ease: EASE, delay }} {...rest}>{children}</M>;
+  return <M className={className} initial={{ opacity: 0, y, filter: 'blur(10px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }} viewport={{ once: true, margin: '-8% 0px' }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay }} {...rest}>{children}</M>;
 };
 
 /* ================================================================
-   KEY ART (original SVG compositions)
+   KEY ART — cinematic posters: metallic gold, line art, light and shadow
    ================================================================ */
-const Crown = ({ x = 0, y = 0, s = 1, glow = true }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`}>
-    {glow && <ellipse cx="150" cy="120" rx="190" ry="120" fill="url(#gGlow)" />}
-    <path d="M24 168 L38 52 L98 112 L150 20 L202 112 L262 52 L276 168 Z" fill="url(#gGold)" stroke="#7B5E2A" strokeWidth="3" strokeLinejoin="round" />
-    <rect x="16" y="160" width="268" height="34" rx="3" fill="url(#gGold2)" stroke="#7B5E2A" strokeWidth="3" />
-    <circle cx="38" cy="46" r="10" fill="#E2C47E" /><circle cx="150" cy="14" r="12" fill="#E2C47E" /><circle cx="262" cy="46" r="10" fill="#E2C47E" />
-    <circle cx="150" cy="177" r="9" fill="#C42F2A" /><circle cx="92" cy="177" r="6" fill="#1D4A39" /><circle cx="208" cy="177" r="6" fill="#1D4A39" />
-  </g>
-);
-
+const SERIF = 'Bodoni Moda, Didot, serif';
 const ArtDefs = ({ id }) => (
   <defs>
-    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F0D899" /><stop offset=".55" stopColor="#C9A55C" /><stop offset="1" stopColor="#8A6A30" /></linearGradient>
-    <linearGradient id="gGold2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#D7B66F" /><stop offset="1" stopColor="#7E6029" /></linearGradient>
-    <radialGradient id="gGlow"><stop offset="0" stopColor="#C9A55C" stopOpacity=".35" /><stop offset="1" stopColor="#C9A55C" stopOpacity="0" /></radialGradient>
-    <radialGradient id={`bg-${id}`} cx=".72" cy=".38" r=".8"><stop offset="0" stopColor="#1E4A3A" /><stop offset=".45" stopColor="#0F271F" /><stop offset="1" stopColor="#070908" /></radialGradient>
-    <linearGradient id="gStone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#1B211E" /><stop offset=".5" stopColor="#3A433E" /><stop offset="1" stopColor="#151916" /></linearGradient>
-    <linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stopColor="#070908" stopOpacity="0" /><stop offset="1" stopColor="#070908" stopOpacity=".95" /></linearGradient>
-    <filter id="fGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+    <linearGradient id={`metal-${id}`} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#4A3718" /><stop offset=".26" stopColor="#A9843F" /><stop offset=".43" stopColor="#F7E5AE" /><stop offset=".52" stopColor="#D8B46A" /><stop offset=".74" stopColor="#86652B" /><stop offset="1" stopColor="#2F2310" />
+    </linearGradient>
+    <linearGradient id={`stroke-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8C6A2E" /><stop offset=".5" stopColor="#F0DAA0" /><stop offset="1" stopColor="#8C6A2E" /></linearGradient>
+    <radialGradient id={`bg-${id}`} cx=".7" cy=".42" r=".9"><stop offset="0" stopColor="#173D2F" /><stop offset=".36" stopColor="#0A1D16" /><stop offset="1" stopColor="#040605" /></radialGradient>
+    <radialGradient id={`light-${id}`}><stop offset="0" stopColor="#E8CD8A" stopOpacity=".26" /><stop offset=".6" stopColor="#E8CD8A" stopOpacity=".05" /><stop offset="1" stopColor="#E8CD8A" stopOpacity="0" /></radialGradient>
+    <linearGradient id={`beam-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F4EBD2" stopOpacity=".10" /><stop offset=".6" stopColor="#F4EBD2" stopOpacity="0" /></linearGradient>
+    <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stopColor="#040605" stopOpacity="0" /><stop offset="1" stopColor="#040605" stopOpacity=".92" /></linearGradient>
+    <linearGradient id={`stone-${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#0E1311" /><stop offset=".45" stopColor="#2B3430" /><stop offset=".6" stopColor="#3A4540" /><stop offset="1" stopColor="#0C100E" /></linearGradient>
+    <filter id={`glow-${id}`} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
   </defs>
 );
-
-const Column = ({ x, h = 520, y = 120, crack }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <rect x="-10" y="-26" width="120" height="26" fill="#2A322E" />
-    <rect x="0" y="0" width="100" height={h} fill="url(#gStone)" />
-    {[18, 38, 62, 82].map(f => <line key={f} x1={f} y1="6" x2={f} y2={h - 6} stroke="#0B0E0C" strokeOpacity=".55" strokeWidth="3" />)}
-    <rect x="-14" y={h} width="128" height="22" fill="#2A322E" />
-    {crack && <path d={crack} fill="none" stroke="#D2332B" strokeWidth="3" strokeLinejoin="round" filter="url(#fGlow)" />}
+const Atmos = ({ id, cx = 1150, cy = 420, r = 620 }) => (<>
+  <rect width="1600" height="900" fill={`url(#bg-${id})`} />
+  <circle cx={cx} cy={cy} r={r} fill={`url(#light-${id})`} />
+  <path d={`M${cx - 520} -40 L${cx - 120} -40 L${cx + 380} 940 L${cx - 240} 940 Z`} fill={`url(#beam-${id})`} />
+</>);
+const Glyph = ({ id, x, y, s, g = '$', o = 1 }) => <text x={x} y={y} fontSize={s} textAnchor="middle" fontFamily={SERIF} fontWeight="500" fill={`url(#metal-${id})`} opacity={o}>{g}</text>;
+const CrownLine = ({ id, x = 0, y = 0, s = 1, w = 3 }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={`url(#stroke-${id})`} strokeWidth={w / s} strokeLinejoin="round">
+    <path d="M24 168 L38 52 L98 112 L150 20 L202 112 L262 52 L276 168 Z" fill="#0A0E0C" fillOpacity=".55" />
+    <path d="M18 168 H282 V194 H18 Z" fill="#0A0E0C" fillOpacity=".55" />
+    <circle cx="38" cy="44" r="8" /><circle cx="150" cy="12" r="9" /><circle cx="262" cy="44" r="8" />
+    <path d="M60 181 H240" strokeOpacity=".5" />
+  </g>
+);
+const ThroneLine = ({ id, x, y, s = 1 }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={`url(#stroke-${id})`} strokeWidth={2.4 / s}>
+    <path d="M60 520 V140 Q200 0 340 140 V520" fill="#070A09" fillOpacity=".7" />
+    <path d="M100 500 V170 Q200 70 300 170 V500" strokeOpacity=".45" />
+    <path d="M10 400 H390 V450 H10 Z" fill="#070A09" fillOpacity=".8" />
+    <path d="M30 450 V600 M370 450 V600 M0 330 V450 M400 330 V450" />
   </g>
 );
 
-function KeyArt({ v, id, hero }) {
-  const W = 1600, H = 900;
+function KeyArt({ v, id }) {
   return (
-    <svg className="keyart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={ART_LABEL[v]}>
+    <svg className="keyart" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label={ART_LABEL[v]}>
       <ArtDefs id={id} />
-      <rect width={W} height={H} fill={`url(#bg-${id})`} />
       {v === 'hero' && (<g>
-        <text x="1180" y="860" fontSize="980" textAnchor="middle" fill="#F2EEE6" fillOpacity=".035" fontFamily="Bodoni Moda, serif">$</text>
-        <Column x={820} y={150} h={600} crack="M52 0 L40 120 L66 220 L34 330 L60 440 L44 600" />
-        <Column x={1040} y={150} h={600} />
-        <Column x={1260} y={150} h={600} crack="M48 120 L70 210 L50 300" />
-        <Column x={1480} y={150} h={600} />
-        <rect x="790" y="96" width="830" height="30" fill="#2A322E" />
-        <path d="M790 96 L1205 20 L1620 96 Z" fill="#20282A" stroke="#3A433E" strokeWidth="2" />
-        <path d="M620 300 L760 340 L860 330 L960 420 L1040 400 L1140 520 L1220 500 L1320 640 L1400 620 L1560 800" fill="none" stroke="#D2332B" strokeWidth="5" filter="url(#fGlow)" className="redline" pathLength="1" />
-        <g className="hero-crown"><Crown x={1010} y={250} s={1.25} /></g>
+        <Atmos id={id} cx={1150} cy={430} r={700} />
+        <path d="M0 780 L1600 780" stroke="#F2EEE6" strokeOpacity=".06" />
+        <path d="M520 560 L640 600 L720 590 L800 650 L880 640 L960 720 L1060 700 L1160 790 L1600 860" fill="none" stroke="#D2332B" strokeOpacity=".55" strokeWidth="2" className="redline" pathLength="1" />
+        <Glyph id={id} x={1150} y={835} s={980} />
+        <path d="M1196 70 L1176 210 L1214 330 L1160 470 L1206 600 L1170 760 L1188 860" fill="none" stroke="#E0453C" strokeWidth="2.5" filter={`url(#glow-${id})`} className="redline crack" pathLength="1" />
+        <CrownLine id={id} x={1018} y={10} s={.9} w={2.4} />
       </g>)}
       {v === 'globe' && (<g>
-        <circle cx="1100" cy="520" r="300" fill="none" stroke="#C9A55C" strokeOpacity=".35" strokeWidth="2" />
-        {[60, 130, 200, 260].map(r => <ellipse key={r} cx="1100" cy="520" rx={r} ry="300" fill="none" stroke="#C9A55C" strokeOpacity=".22" strokeWidth="2" />)}
-        {[-200, -100, 0, 100, 200].map(d => <ellipse key={d} cx="1100" cy={520 + d} rx={Math.sqrt(300 * 300 - d * d)} ry="26" fill="none" stroke="#C9A55C" strokeOpacity=".2" strokeWidth="2" />)}
-        <Crown x={950} y={70} s={1} />
-        <text x="1100" y="640" fontSize="300" textAnchor="middle" fill="#F2EEE6" fillOpacity=".9" fontFamily="Bodoni Moda, serif">$</text>
+        <Atmos id={id} cx={1100} cy={460} r={560} />
+        <g fill="none" stroke={`url(#stroke-${id})`} strokeOpacity=".35" strokeWidth="1.5">
+          <circle cx="1100" cy="480" r="310" />
+          {[70, 150, 230].map(r => <ellipse key={r} cx="1100" cy="480" rx={r} ry="310" />)}
+          {[-210, -110, 0, 110, 210].map(d => <ellipse key={d} cx="1100" cy={480 + d} rx={Math.sqrt(310 * 310 - d * d)} ry="22" />)}
+        </g>
+        <Glyph id={id} x={1100} y={640} s={430} />
+        <CrownLine id={id} x={1010} y={70} s={.6} />
       </g>)}
       {v === 'throne' && (<g>
-        <path d="M900 780 L900 300 Q1100 120 1300 300 L1300 780" fill="#121815" stroke="#C9A55C" strokeWidth="3" />
-        <rect x="860" y="600" width="480" height="60" fill="url(#gGold2)" />
-        <rect x="920" y="660" width="40" height="150" fill="#1A201D" /><rect x="1240" y="660" width="40" height="150" fill="#1A201D" />
-        {[0, 1, 2].map(i => <path key={i} d={`M${820 + i * 190} 890 L${1000 + i * 190} 890 L${980 + i * 190} 820 L${840 + i * 190} 820 Z`} fill="url(#gGold)" stroke="#7B5E2A" strokeWidth="3" />)}
-        <path d="M600 520 Q640 440 680 520 A40 40 0 1 1 600 520 Z" fill="#0B0D0C" stroke="#C9A55C" strokeWidth="2" />
-        <text x="1100" y="590" fontSize="260" textAnchor="middle" fill="#F2EEE6" fontFamily="Bodoni Moda, serif">$</text>
-        <Crown x={995} y={170} s={.7} glow={false} />
+        <Atmos id={id} cx={1100} cy={420} r={560} />
+        <ThroneLine id={id} x={900} y={160} />
+        <Glyph id={id} x={1100} y={540} s={300} />
+        {[0, 1, 2].map(i => <path key={i} d={`M${880 + i * 150} 860 L${1010 + i * 150} 860 L${990 + i * 150} 800 L${900 + i * 150} 800 Z`} fill="none" stroke={`url(#stroke-${id})`} strokeWidth="2" />)}
       </g>)}
       {v === 'cracks' && (<g>
-        <Column x={900} y={130} h={660} crack="M50 0 L34 140 L70 260 L30 380 L64 520 L40 660" />
-        <Column x={1120} y={130} h={660} crack="M60 80 L30 200 L64 300 M30 200 L4 260" />
-        <Column x={1340} y={130} h={660} />
-        <rect x="870" y="76" width="620" height="30" fill="#2A322E" />
-        <path d="M1460 200 L1500 260 L1480 330" fill="none" stroke="#D2332B" strokeWidth="3" />
-        <rect x="1470" y="780" width="50" height="22" fill="#3A433E" transform="rotate(18 1495 790)" />
+        <Atmos id={id} cx={1120} cy={380} r={560} />
+        {[880, 1060, 1240].map((x, i) => <g key={x}><rect x={x} y="120" width="120" height="700" fill={`url(#stone-${id})`} /><rect x={x - 14} y="92" width="148" height="28" fill="#1A201D" /></g>)}
+        <path d="M940 120 L922 260 L962 380 L918 520 L956 650 L930 820" fill="none" stroke="#E0453C" strokeWidth="2.5" filter={`url(#glow-${id})`} />
+        <path d="M1130 260 L1100 380 L1134 460 M1100 380 L1076 430" fill="none" stroke="#E0453C" strokeWidth="2" filter={`url(#glow-${id})`} />
+        <text x="1120" y="560" fontSize="200" textAnchor="middle" fontFamily={SERIF} fill="none" stroke={`url(#stroke-${id})`} strokeWidth="1.5" opacity=".7">$</text>
       </g>)}
       {v === 'rivals' && (<g>
-        <ellipse cx="1120" cy="820" rx="560" ry="60" fill="#000" fillOpacity=".5" />
-        <text x="1300" y="620" fontSize="420" textAnchor="middle" fill="url(#gGold)" fontFamily="Bodoni Moda, serif" filter="url(#fGlow)">$</text>
-        {[['€', 760, .55], ['¥', 960, .45], ['Au', 1560, .4]].map(([g, x, o]) => <text key={g} x={x} y="760" fontSize="230" textAnchor="middle" fill="#F2EEE6" fillOpacity={o} fontFamily="Bodoni Moda, serif">{g}</text>)}
-        <rect x="1190" y="640" width="220" height="40" fill="#1A201D" stroke="#C9A55C" />
+        <Atmos id={id} cx={1180} cy={420} r={520} />
+        <ellipse cx="1180" cy="790" rx="420" ry="34" fill="#000" fillOpacity=".6" />
+        {[['€', 780], ['¥', 960], ['Au', 1460]].map(([g, x]) => <text key={g} x={x} y="760" fontSize="200" textAnchor="middle" fontFamily={SERIF} fill="#F2EEE6" fillOpacity=".13">{g}</text>)}
+        <Glyph id={id} x={1200} y={740} s={480} />
       </g>)}
       {v === 'quake' && (<g>
-        <g transform="rotate(-6 1150 600)">
-          <path d="M960 800 L960 330 Q1150 160 1340 330 L1340 800" fill="#121815" stroke="#C9A55C" strokeWidth="3" />
-          <rect x="920" y="620" width="460" height="56" fill="url(#gGold2)" />
-          <text x="1150" y="610" fontSize="240" textAnchor="middle" fill="#F2EEE6" fontFamily="Bodoni Moda, serif">$</text>
-        </g>
-        <g transform="rotate(22 1300 300)"><Crown x={1190} y={200} s={.62} glow={false} /></g>
-        <path d="M560 760 L700 760 L720 700 L740 820 L760 640 L780 860 L800 720 L820 760 L1600 760" fill="none" stroke="#D2332B" strokeWidth="4" filter="url(#fGlow)" />
+        <Atmos id={id} cx={1120} cy={420} r={560} />
+        <g transform="rotate(-5 1120 560)"><ThroneLine id={id} x={920} y={170} /><Glyph id={id} x={1120} y={550} s={280} /></g>
+        <g transform="rotate(20 1330 240)"><CrownLine id={id} x={1250} y={150} s={.5} /></g>
+        <path d="M480 820 L760 820 L780 770 L800 870 L820 730 L840 900 L860 790 L880 820 L1600 820" fill="none" stroke="#E0453C" strokeWidth="2" filter={`url(#glow-${id})`} />
       </g>)}
       {v === 'network' && (<g>
-        {[[1000, 300, 1250, 420], [1250, 420, 1450, 260], [1250, 420, 1180, 660], [1000, 300, 1180, 660], [1450, 260, 1520, 600], [1180, 660, 1520, 600], [820, 520, 1000, 300], [820, 520, 1180, 660]].map((l, i) => <line key={i} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} stroke="#C9A55C" strokeOpacity=".35" strokeWidth="2" />)}
-        {[['$', 1250, 420, 70, '#C9A55C'], ['€', 1000, 300, 52, '#2A4A3D'], ['¥', 1450, 260, 48, '#2A4A3D'], ['Au', 1180, 660, 46, '#2A4A3D'], ['£', 1520, 600, 38, '#2A4A3D'], ['₹', 820, 520, 36, '#2A4A3D']].map(([g, x, y, r, f]) => (
-          <g key={g}><circle cx={x} cy={y} r={r} fill={f} stroke="#C9A55C" strokeWidth="2" /><text x={x} y={y + r * .35} fontSize={r * .95} textAnchor="middle" fill="#F2EEE6" fontFamily="Bodoni Moda, serif">{g}</text></g>
-        ))}
+        <Atmos id={id} cx={1160} cy={440} r={560} />
+        {[[1000, 300, 1220, 440], [1220, 440, 1440, 280], [1220, 440, 1160, 660], [1000, 300, 1160, 660], [1440, 280, 1500, 600], [1160, 660, 1500, 600], [820, 520, 1000, 300], [820, 520, 1160, 660]].map((l, i) => <line key={i} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} stroke="#E8CD8A" strokeOpacity=".3" strokeWidth="1.2" />)}
+        {[['€', 1000, 300, 48], ['¥', 1440, 280, 44], ['Au', 1160, 660, 42], ['£', 1500, 600, 34], ['₹', 820, 520, 32]].map(([g, x, y, r]) => <g key={g}><circle cx={x} cy={y} r={r} fill="#07100C" stroke={`url(#stroke-${id})`} strokeWidth="1.5" /><text x={x} y={y + r * .34} fontSize={r * .95} textAnchor="middle" fontFamily={SERIF} fill="#F2EEE6" fillOpacity=".85">{g}</text></g>)}
+        <circle cx="1220" cy="440" r="86" fill="#07100C" stroke={`url(#stroke-${id})`} strokeWidth="2" />
+        <Glyph id={id} x={1220} y={488} s={130} />
       </g>)}
-      <rect width={W} height={H} fill="url(#gFade)" />
-      {!hero && <rect width={W} height={H} fill="none" />}
+      <rect width="1600" height="900" fill={`url(#fade-${id})`} />
     </svg>
   );
 }
-const ART_LABEL = { hero: 'Columnas imperiales agrietadas, una corona dorada y una gráfica roja descendente', globe: 'Un globo de líneas doradas coronado por el signo de dólar', throne: 'Un trono sobre lingotes de oro, junto a una gota de petróleo', cracks: 'Columnas de piedra con grietas rojas', rivals: 'Un dólar dorado observado por el euro, el yen y el oro en la penumbra', quake: 'Un trono inclinado, una corona que resbala y una línea sísmica roja', network: 'Una red de monedas conectadas sin un centro único' };
+const ART_LABEL = { hero: 'Un enorme signo de dólar de oro con una grieta roja, una corona de línea dorada y una tendencia roja descendente', globe: 'Un globo de líneas doradas y el signo de dólar en oro', throne: 'Un trono de líneas doradas con el dólar sentado sobre lingotes', cracks: 'Columnas de piedra atravesadas por grietas rojas', rivals: 'Un dólar dorado iluminado, observado en la penumbra por el euro, el yuan y el oro', quake: 'Un trono inclinado, una corona que resbala y una línea sísmica roja', network: 'Una constelación de monedas conectadas alrededor del dólar' };
+
+function GoldDust() {
+  const ref = useRef(null);
+  const calm = useCalm();
+  useEffect(() => {
+    if (calm) return;
+    const c = ref.current, ctx = c.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let w = 0, h = 0, raf = 0, visible = true, looping = false;
+    const size = () => { w = c.clientWidth; h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size();
+    const N = w < 700 ? 55 : 120, P = [];
+    for (let i = 0; i < N; i++) P.push({ x: w * (0.3 + 0.7 * Math.pow(Math.random(), .8)), y: Math.random() * h, r: Math.random() * 1.5 + .35, vy: -(Math.random() * .16 + .03), vx: (Math.random() - .5) * .06, a: Math.random() * .55 + .15, t: Math.random() * 6.28 });
+    const tick = () => {
+      if (!visible) { looping = false; return; }
+      ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = 'lighter';
+      for (const p of P) {
+        p.x += p.vx; p.y += p.vy; p.t += .01;
+        if (p.y < -12) { p.y = h + 12; p.x = w * (0.3 + 0.7 * Math.random()); }
+        const a = p.a * (.55 + .45 * Math.sin(p.t)), R = p.r * 4;
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
+        g.addColorStop(0, `rgba(244,220,160,${a})`); g.addColorStop(1, 'rgba(244,220,160,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.2832); ctx.fill();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const start = () => { if (!looping) { looping = true; raf = requestAnimationFrame(tick); } };
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); });
+    io.observe(c); addEventListener('resize', size); start();
+    return () => { visible = false; cancelAnimationFrame(raf); io.disconnect(); removeEventListener('resize', size); };
+  }, [calm]);
+  return <canvas ref={ref} className="dust" aria-hidden="true" />;
+}
 
 /* ================================================================
    CHARTS
@@ -471,45 +501,122 @@ function Nav({ onExplore, calmUser, setCalmUser, fs }) {
   );
 }
 
-function SplitTitle({ text, delay = 0, className }) {
+const CINE = [0.22, 1, 0.36, 1];
+
+/* Letters fly out of the depth of the screen */
+function FlyTitle({ text, delay = 0, className, stagger = 0.045 }) {
   const calm = useCalm();
   const words = text.split(' ');
+  let n = 0;
   return (
     <span className={className} aria-label={text} role="text">
       {words.map((w, wi) => (
-        <Fragment key={wi}>{wi > 0 && ' '}<span className="w" aria-hidden="true">
-          {[...w].map((ch, ci) => (
-            <motion.span key={ci} className="ch" initial={calm ? false : { y: '110%', opacity: 0, filter: 'blur(8px)' }} animate={{ y: '0%', opacity: 1, filter: 'blur(0px)' }} transition={{ duration: .9, ease: EASE, delay: delay + (wi * 4 + ci) * 0.028 }}>{ch}</motion.span>
-          ))}
+        <Fragment key={wi}>{wi > 0 && ' '}<span className="fw" aria-hidden="true">
+          {[...w].map((ch, ci) => { const k = n++; return (
+            <motion.span key={ci} className="fc" initial={calm ? false : { opacity: 0, y: '70%', z: -500, rotateX: -85, filter: 'blur(16px)' }} animate={{ opacity: 1, y: '0%', z: 0, rotateX: 0, filter: 'blur(0px)' }} transition={{ duration: 1.3, ease: CINE, delay: delay + k * stagger }}>{ch}</motion.span>
+          ); })}
         </span></Fragment>
       ))}
     </span>
   );
 }
 
+/* ---------- Cold open, like a film's opening ---------- */
+function Intro({ onDone }) {
+  const calm = useCalm();
+  useEffect(() => {
+    if (calm) { onDone(); return; }
+    const t = setTimeout(onDone, 6400);
+    const k = e => { if (['Escape', 'Enter', ' '].includes(e.key)) onDone(); };
+    addEventListener('keydown', k); document.body.style.overflow = 'hidden';
+    return () => { clearTimeout(t); removeEventListener('keydown', k); document.body.style.overflow = ''; };
+  }, []);
+  return (
+    <motion.div className="intro" exit={{ opacity: 0, scale: 1.15, filter: 'blur(12px)' }} transition={{ duration: 1.1, ease: CINE }} role="dialog" aria-label="Introducción">
+      <GoldDust />
+      <motion.p className="intro-pre" initial={{ opacity: 0, letterSpacing: '1.4em' }} animate={{ opacity: [0, 1, 1, 0], letterSpacing: ['1.4em', '.55em', '.5em', '.45em'] }} transition={{ duration: 2.8, times: [0, .35, .8, 1], ease: 'easeOut' }}>Dollar Studios presenta</motion.p>
+      <motion.div className="intro-glyph" initial={{ scale: 6, opacity: 0, filter: 'blur(40px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 2.3, ease: CINE, delay: 2.3 }}>
+        <svg viewBox="0 0 600 720" aria-hidden="true">
+          <ArtDefs id="intro" />
+          <circle cx="300" cy="380" r="330" fill="url(#light-intro)" />
+          <text x="300" y="630" fontSize="720" textAnchor="middle" fontFamily={SERIF} fontWeight="500" fill="url(#metal-intro)">$</text>
+          <motion.path d="M330 40 L304 190 L350 320 L290 460 L340 590 L310 700" fill="none" stroke="#FF5A4E" strokeWidth="5" filter="url(#glow-intro)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .45, ease: 'easeIn', delay: 4.4 }} />
+        </svg>
+      </motion.div>
+      <motion.div className="intro-flash" initial={{ opacity: 0 }} animate={{ opacity: [0, .7, 0] }} transition={{ delay: 4.6, duration: .9, times: [0, .12, 1] }} />
+      <motion.p className="intro-title" initial={{ opacity: 0, y: 30, letterSpacing: '.9em' }} animate={{ opacity: 1, y: 0, letterSpacing: '.35em' }} transition={{ delay: 4.9, duration: 1.3, ease: CINE }}>La hegemonía del dólar</motion.p>
+      <button type="button" className="intro-skip" onClick={onDone}>Saltar intro ›</button>
+    </motion.div>
+  );
+}
+
+/* ---------- Hero: layered depth that follows the pointer ---------- */
 function Hero({ onPlay, resumeIdx }) {
   const ref = useRef(null);
   const calm = useCalm();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const yArt = useTransform(scrollYProgress, [0, 1], ['0%', calm ? '0%' : '18%']);
-  const scale = useTransform(scrollYProgress, [0, 1], [1.04, calm ? 1.04 : 1.16]);
-  const yText = useTransform(scrollYProgress, [0, 1], ['0%', calm ? '0%' : '30%']);
-  const fade = useTransform(scrollYProgress, [0, .8], [1, 0]);
+  const yBg = useTransform(scrollYProgress, [0, 1], ['0%', calm ? '0%' : '12%']);
+  const yGlyph = useTransform(scrollYProgress, [0, 1], ['0%', calm ? '0%' : '28%']);
+  const yCrown = useTransform(scrollYProgress, [0, 1], ['0%', calm ? '0%' : '55%']);
+  const sGlyph = useTransform(scrollYProgress, [0, 1], [1, calm ? 1 : 1.25]);
+  const yText = useTransform(scrollYProgress, [0, 1], ['0%', calm ? '0%' : '-25%']);
+  const fade = useTransform(scrollYProgress, [0, .7], [1, 0]);
+  const mx = useMotionValue(0), my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 35, damping: 18 }), sy = useSpring(my, { stiffness: 35, damping: 18 });
+  const bgX = useTransform(sx, v => v * -18), bgY = useTransform(sy, v => v * -12);
+  const gX = useTransform(sx, v => v * -45), gY = useTransform(sy, v => v * -30);
+  const cX = useTransform(sx, v => v * -90), cY = useTransform(sy, v => v * -60);
+  const move = e => { if (calm) return; mx.set(e.clientX / innerWidth - .5); my.set(e.clientY / innerHeight - .5); };
+  const drop = calm ? false : undefined;
   return (
-    <section className="hero" id="inicio" ref={ref} data-bg="black" aria-label="Portada del documental">
-      <motion.div className="hero-art" style={{ y: yArt, scale }}><KeyArt v="hero" id="hero" hero /></motion.div>
+    <section className="hero" id="inicio" ref={ref} data-bg="black" aria-label="Portada del documental" onPointerMove={move}>
+      <div className="hero-art" aria-hidden="true">
+        <motion.div className="layer" style={{ y: yBg }}><motion.div className="layer" style={{ x: bgX, y: bgY }}>
+          <svg className="keyart" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+            <ArtDefs id="hb" /><Atmos id="hb" cx={1150} cy={430} r={720} />
+            <path d="M0 780 L1600 780" stroke="#F2EEE6" strokeOpacity=".06" />
+            <motion.path d="M480 540 L600 590 L690 575 L780 650 L870 630 L960 720 L1060 700 L1170 800 L1600 870" fill="none" stroke="#D2332B" strokeOpacity=".7" strokeWidth="2.5" filter="url(#glow-hb)" initial={drop ?? { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.6, ease: 'easeInOut', delay: 1.8 }} />
+          </svg>
+        </motion.div></motion.div>
+        <motion.div className="layer" style={{ y: yGlyph, scale: sGlyph }}><motion.div className="layer" style={{ x: gX, y: gY }}>
+          <motion.svg className="keyart" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" initial={drop ?? { scale: 2.4, opacity: 0, filter: 'blur(30px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 2, ease: CINE, delay: .15 }}>
+            <ArtDefs id="hg" />
+            <text x="1150" y="835" fontSize="980" textAnchor="middle" fontFamily={SERIF} fontWeight="500" fill="url(#metal-hg)">$</text>
+            <motion.path d="M1196 70 L1176 210 L1214 330 L1160 470 L1206 600 L1170 760 L1188 860" fill="none" stroke="#FF5A4E" strokeWidth="3" filter="url(#glow-hg)" initial={drop ?? { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .5, ease: 'easeIn', delay: 2.1 }} />
+          </motion.svg>
+        </motion.div></motion.div>
+        <motion.div className="hero-flash" initial={{ opacity: 0 }} animate={calm ? { opacity: 0 } : { opacity: [0, .45, 0] }} transition={{ delay: 2.4, duration: .8, times: [0, .12, 1] }} />
+        <motion.div className="layer" style={{ y: yCrown }}><motion.div className="layer" style={{ x: cX, y: cY }}>
+          <motion.div className="crown-wrap" initial={drop ?? { y: -520, rotate: -28, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 60, damping: 11, delay: 1.0 }}>
+            <motion.div animate={calm ? {} : { y: [0, -10, 0], rotate: [0, 2.5, -1.5, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 3 }}>
+              <svg viewBox="0 0 300 210" className="crown-svg">
+                <ArtDefs id="hc" />
+                <clipPath id="crownClip"><path d="M24 168 L38 52 L98 112 L150 20 L202 112 L262 52 L276 168 Z M18 168 H282 V194 H18 Z" /></clipPath>
+                <path d="M24 168 L38 52 L98 112 L150 20 L202 112 L262 52 L276 168 Z" fill="url(#metal-hc)" stroke="#5A4320" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M18 168 H282 V194 H18 Z" fill="url(#metal-hc)" stroke="#5A4320" strokeWidth="2" />
+                <circle cx="150" cy="181" r="7" fill="#C42F2A" /><circle cx="38" cy="44" r="8" fill="url(#metal-hc)" /><circle cx="150" cy="12" r="9" fill="url(#metal-hc)" /><circle cx="262" cy="44" r="8" fill="url(#metal-hc)" />
+                <g clipPath="url(#crownClip)">
+                  <motion.rect y="-40" width="60" height="300" fill="#FFF6DA" opacity=".55" transform="skewX(-20)" initial={{ x: -200 }} animate={calm ? { x: -200 } : { x: [-200, 420] }} transition={{ duration: 1.3, ease: 'easeInOut', delay: 3.2, repeat: Infinity, repeatDelay: 5 }} />
+                </g>
+              </svg>
+            </motion.div>
+          </motion.div>
+        </motion.div></motion.div>
+        <GoldDust />
+      </div>
       <div className="hero-shade" aria-hidden="true" />
       <motion.div className="hero-copy" style={{ y: yText, opacity: fade }}>
-        <motion.p className="badge" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .8, ease: EASE }}><span className="badge-mark">$</span> Documental original</motion.p>
-        <h1 className="hero-title"><SplitTitle text="La hegemonía" delay={.2} className="t1" /><SplitTitle text="del dólar" delay={.55} className="t2" /></h1>
-        <motion.p className="hero-tag" initial={{ opacity: 0, letterSpacing: '0.6em' }} animate={{ opacity: 1, letterSpacing: '0.32em' }} transition={{ duration: 1.4, ease: EASE, delay: 1.1 }}>El imperio que podría caer</motion.p>
-        <motion.div className="hero-meta" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4, duration: .8 }}><span className="match">Datos verificados</span><span>2026</span><span className="box">6 episodios</span><span>Economía global</span><span>Geopolítica</span></motion.div>
-        <motion.p className="hero-desc" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.5, duration: .9, ease: EASE }}>Durante décadas, una moneda dominó el comercio, las reservas y las finanzas del mundo. Hoy, nuevas fuerzas están cuestionando su poder.</motion.p>
-        <motion.div className="hero-btns" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.7, duration: .9, ease: EASE }}>
-          <motion.button type="button" className="btn-play" onClick={() => onPlay(resumeIdx)} whileHover={{ scale: 1.04 }} whileTap={{ scale: .97 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>{resumeIdx > 0 ? `Continuar: episodio ${EPISODES[resumeIdx].n}` : 'Reproducir documental'}</motion.button>
-          <motion.a href="#episodios" className="btn-ghost" whileHover={{ scale: 1.04 }} whileTap={{ scale: .97 }}><span aria-hidden="true">＋</span> Explorar episodios</motion.a>
+        <motion.p className="badge" initial={drop ?? { opacity: 0, x: -60 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1, ease: CINE, delay: .6 }}><span className="badge-mark">$</span> Documental original</motion.p>
+        <h1 className="hero-title"><FlyTitle className="t1" text="La hegemonía" delay={.9} /><FlyTitle className="t2 shine" text="del dólar" delay={1.4} stagger={.06} /></h1>
+        <motion.p className="hero-tag" initial={drop ?? { opacity: 0, letterSpacing: '1em' }} animate={{ opacity: 1, letterSpacing: '0.32em' }} transition={{ duration: 1.6, ease: CINE, delay: 2.3 }}>El imperio que podría caer</motion.p>
+        <motion.div className="hero-meta" initial={drop ?? { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.7, duration: 1, ease: CINE }}><span className="match">Datos verificados</span><span>2026</span><span className="box">6 episodios</span><span>Economía global</span><span>Geopolítica</span></motion.div>
+        <motion.p className="hero-desc" initial={drop ?? { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.9, duration: 1, ease: CINE }}>Durante décadas, una moneda dominó el comercio, las reservas y las finanzas del mundo. Hoy, nuevas fuerzas están cuestionando su poder.</motion.p>
+        <motion.div className="hero-btns" initial={drop ?? { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 3.1, duration: 1, ease: CINE }}>
+          <motion.button type="button" className="btn-play" onClick={() => onPlay(resumeIdx)} whileHover={{ scale: 1.06 }} whileTap={{ scale: .95 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>{resumeIdx > 0 ? `Continuar: episodio ${EPISODES[resumeIdx].n}` : 'Reproducir documental'}</motion.button>
+          <motion.a href="#episodios" className="btn-ghost" whileHover={{ scale: 1.06 }} whileTap={{ scale: .95 }}><span aria-hidden="true">＋</span> Explorar episodios</motion.a>
         </motion.div>
       </motion.div>
+      <motion.div className="scroll-cue" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 3.6 }}><span>Desliza</span><i /></motion.div>
     </section>
   );
 }
@@ -522,24 +629,43 @@ function Carousel({ label, children, id }) {
   const go = d => { const el = ref.current; el.scrollBy({ left: d * el.clientWidth * .85, behavior: 'smooth' }); };
   return (
     <div className="carousel">
-      {!edges[0] && <button type="button" className="car-arrow l" onClick={() => go(-1)} aria-label={`Anterior en ${label}`}>‹</button>}
+      <button type="button" className={'car-arrow l' + (edges[0] ? ' off' : '')} onClick={() => go(-1)} aria-label={`Anterior en ${label}`} tabIndex={edges[0] ? -1 : 0}>‹</button>
       <div className="car-track" ref={ref} onScroll={upd} role="list" aria-label={label} id={id}>{children}</div>
-      {!edges[1] && <button type="button" className="car-arrow r" onClick={() => go(1)} aria-label={`Siguiente en ${label}`}>›</button>}
+      <button type="button" className={'car-arrow r' + (edges[1] ? ' off' : '')} onClick={() => go(1)} aria-label={`Siguiente en ${label}`} tabIndex={edges[1] ? -1 : 0}>›</button>
     </div>
+  );
+}
+
+/* Cards fly in from the side in 3D and tilt with the pointer */
+function TiltBox({ children, className, i = 0, ...rest }) {
+  const calm = useCalm();
+  const rx = useMotionValue(0), ry = useMotionValue(0);
+  const srx = useSpring(rx, { stiffness: 160, damping: 16 }), sry = useSpring(ry, { stiffness: 160, damping: 16 });
+  const gx = useMotionValue(50);
+  const glare = useTransform(gx, v => `linear-gradient(105deg, transparent ${v - 25}%, rgba(255,240,200,.22) ${v}%, transparent ${v + 25}%)`);
+  const move = e => { if (calm) return; const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height; ry.set((px - .5) * 16); rx.set(-(py - .5) * 12); gx.set(px * 100); };
+  const leave = () => { rx.set(0); ry.set(0); gx.set(50); };
+  return (
+    <motion.div className={'tilt ' + (className || '')} role="listitem" style={{ perspective: 1100 }} initial={calm ? false : { opacity: 0, x: 220, rotateY: -40, scale: .85 }} whileInView={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }} viewport={{ once: true, margin: '-5% 0px' }} transition={{ duration: 1.2, ease: CINE, delay: i * .12 }} {...rest}>
+      <motion.div className="tilt-in" style={{ rotateX: srx, rotateY: sry }} whileHover={calm ? {} : { scale: 1.06, z: 30 }} transition={{ duration: .4, ease: CINE }} onPointerMove={move} onPointerLeave={leave}>
+        {children}
+        <motion.span className="glare" style={{ background: glare }} aria-hidden="true" />
+      </motion.div>
+    </motion.div>
   );
 }
 
 function EpisodeCard({ ep, i, onOpen, seen }) {
   return (
-    <motion.article role="listitem" className="ep-card" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-5% 0px' }} transition={{ duration: .8, ease: EASE, delay: i * .08 }} whileHover="hover">
-      <motion.button type="button" className="ep-btn" onClick={() => onOpen(i)} variants={{ hover: { scale: 1.05, zIndex: 5 } }} transition={{ duration: .35, ease: EASE }} aria-label={`Ver episodio ${ep.n}: ${ep.title}`}>
+    <TiltBox className="ep-card" i={i}>
+      <button type="button" className="ep-btn" onClick={() => onOpen(i)} aria-label={`Ver episodio ${ep.n}: ${ep.title}`}>
         <div className="ep-art"><KeyArt v={ep.art} id={'c' + i} /><span className="ep-num" aria-hidden="true">{ep.n}</span>
-          <motion.span className="ep-play" aria-hidden="true" variants={{ hover: { opacity: 1, scale: 1 } }} initial={{ opacity: 0, scale: .8 }}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg></motion.span>
+          <span className="ep-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg></span>
           {seen && <span className="ep-seen"><i /></span>}
         </div>
         <div className="ep-info"><p className="ep-kicker">Episodio {ep.n} · {ep.dur}{seen ? ' · Visto' : ''}</p><h3>{ep.title}</h3><p>{ep.q}</p></div>
-      </motion.button>
-    </motion.article>
+      </button>
+    </TiltBox>
   );
 }
 
@@ -569,13 +695,15 @@ function EpisodeViewer({ idx, onClose, onGo, fs }) {
       </div>
       <div className="viewer-scroll" ref={box} tabIndex={-1}>
         <AnimatePresence mode="wait">
-          <motion.article key={idx} className="episode" initial={{ opacity: 0, scale: 1.03, filter: 'blur(10px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: .98, filter: 'blur(6px)' }} transition={{ duration: .7, ease: EASE }}>
+          <motion.article key={idx} className="episode" initial={{ opacity: 0, x: 160, filter: 'blur(14px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -160, filter: 'blur(14px)' }} transition={{ duration: .8, ease: [0.22, 1, 0.36, 1] }}>
             <header className="ep-cover">
-              <motion.div className="ep-cover-art" initial={{ scale: 1.15 }} animate={{ scale: 1 }} transition={{ duration: 2.4, ease: EASE }}><KeyArt v={ep.art} id={'v' + idx} /></motion.div>
+              <motion.div className="ep-cover-art" initial={{ scale: 1.45, filter: 'blur(8px)' }} animate={{ scale: 1, filter: 'blur(0px)' }} transition={{ duration: 2.8, ease: [0.22, 1, 0.36, 1] }}><KeyArt v={ep.art} id={'v' + idx} /></motion.div>
+              <motion.div className="lb lb-top" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1], delay: .15 }} />
+              <motion.div className="lb lb-bot" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1], delay: .15 }} />
               <div className="ep-cover-copy">
                 <p className="badge"><span className="badge-mark">$</span> Episodio {ep.n} · {ep.dur}</p>
-                <h2 className="ep-title"><SplitTitle text={ep.title} delay={.2} /></h2>
-                <motion.p className="ep-q" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .9 }}>{ep.q}</motion.p>
+                <h2 className="ep-title"><FlyTitle text={ep.title} delay={.7} /></h2>
+                <motion.p className="ep-q" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6, duration: .9 }}>{ep.q}</motion.p>
               </div>
             </header>
             <div className="ep-body">
@@ -624,63 +752,69 @@ function EpisodeViewer({ idx, onClose, onGo, fs }) {
    HUMOR SCENES
    ================================================================ */
 function Scene({ k }) {
+  const id = 's-' + k;
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-15% 0px' });
+  const seen = useInView(ref, { once: true, margin: '-12% 0px' });
   const calm = useCalm();
-  const go = inView || calm;
-  const T = (d, extra = {}) => ({ duration: calm ? 0 : .9, ease: EASE, delay: calm ? 0 : d, ...extra });
-  const dollar = (x, y, s = 200, rot = 0) => <text x={x} y={y} fontSize={s} textAnchor="middle" fill="#F2EEE6" fontFamily="Bodoni Moda, serif" transform={rot ? `rotate(${rot} ${x} ${y - s / 3})` : undefined}>$</text>;
+  const go = seen || calm;
+  const fly = (from, d = .3, spring = true) => ({ initial: calm ? false : from, animate: go ? { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 } : {}, transition: calm ? { duration: 0 } : spring ? { type: 'spring', stiffness: 90, damping: 12, delay: d } : { duration: 1.4, ease: CINE, delay: d } });
+  const D = (x, y, s = 190, rot) => <text x={x} y={y} fontSize={s} textAnchor="middle" fontFamily={SERIF} fontWeight="500" fill={`url(#metal-${id})`} transform={rot ? `rotate(${rot} ${x} ${y - s * .34})` : undefined}>$</text>;
+  const ink = '#F2EEE6', gold = `url(#stroke-${id})`;
   return (
-    <svg ref={ref} viewBox="0 0 400 260" className="scene-svg" role="img" aria-label={SCENES.find(s => s.k === k).t}>
-      <rect width="400" height="260" fill="#0E1311" />
+    <svg ref={ref} viewBox="0 0 400 260" className={'scene-svg sc-' + k} role="img" aria-label={SCENES.find(s => s.k === k).t}>
+      <ArtDefs id={id} />
+      <rect width="400" height="260" fill={`url(#bg-${id})`} />
+      <circle cx="140" cy="140" r="170" fill={`url(#light-${id})`} />
       {k === 'notif' && (<g>
-        {dollar(110, 220)}
-        <motion.g initial={{ y: -90, opacity: 0 }} animate={go ? { y: 0, opacity: 1 } : {}} transition={T(.3)}>
-          <rect x="170" y="40" width="210" height="74" rx="14" fill="#1B2420" stroke="#C9A55C" strokeOpacity=".5" />
-          <circle cx="196" cy="66" r="12" fill="#D2332B" /><text x="196" y="72" fontSize="16" textAnchor="middle" fill="#F2EEE6" fontFamily="Bodoni Moda, serif">¥</text>
-          <text x="216" y="64" fontSize="12" fill="#C9A55C" fontFamily="Manrope, sans-serif" fontWeight="700">NUEVO RETADOR</text>
-          <text x="216" y="82" fontSize="12" fill="#F2EEE6" fontFamily="Manrope, sans-serif">Quiero competir por</text>
-          <text x="216" y="98" fontSize="12" fill="#F2EEE6" fontFamily="Manrope, sans-serif">el trono. ¿Hablamos?</text>
+        <motion.g {...fly({ x: -160, opacity: 0, rotate: -25 }, .1)}>{D(110, 222)}</motion.g>
+        <motion.g {...fly({ y: -200, opacity: 0, rotate: 8 }, .6)}>
+          <rect x="172" y="44" width="206" height="72" rx="12" fill="#0E1613" stroke={gold} strokeOpacity=".7" />
+          <circle cx="198" cy="70" r="12" fill="#D2332B" /><text x="198" y="76" fontSize="15" textAnchor="middle" fill={ink} fontFamily={SERIF}>¥</text>
+          <text x="218" y="66" fontSize="10" letterSpacing="1.5" fill="#C9A55C" fontFamily="Manrope, sans-serif" fontWeight="700">NUEVO RETADOR</text>
+          <text x="218" y="84" fontSize="12" fill={ink} fontFamily="Manrope, sans-serif">Quiero competir por</text>
+          <text x="218" y="100" fontSize="12" fill={ink} fontFamily="Manrope, sans-serif">el trono. ¿Hablamos?</text>
+          <motion.text x="372" y="134" fontSize="11" textAnchor="end" fill="#8E8A80" fontFamily="Manrope, sans-serif" initial={calm ? false : { opacity: 0 }} animate={go ? { opacity: 1 } : {}} transition={{ delay: calm ? 0 : 1.8 }}>Visto ✓✓</motion.text>
         </motion.g>
-        <motion.g initial={{ opacity: 0 }} animate={go ? { opacity: 1 } : {}} transition={T(1.3)}><text x="300" y="140" fontSize="12" fill="#A39E93" fontFamily="Manrope, sans-serif">Visto ✓✓</text></motion.g>
       </g>)}
       {k === 'speech' && (<g>
-        {dollar(110, 230, 210)}
-        <motion.g initial={{ scale: 0, opacity: 0 }} animate={go ? { scale: 1, opacity: 1 } : {}} transition={T(.3, { type: 'spring', stiffness: 160, damping: 14 })} style={{ originX: '170px', originY: '120px' }}>
-          <path d="M170 30 H380 a12 12 0 0 1 12 12 V120 a12 12 0 0 1 -12 12 H200 L172 160 L180 132 H170 a12 12 0 0 1 -12 -12 V42 a12 12 0 0 1 12 -12 Z" fill="#F2EEE6" />
-          <text x="275" y="72" fontSize="18" textAnchor="middle" fill="#0B0D0C" fontFamily="Bodoni Moda, serif" fontStyle="italic">¿Cómo que ya no</text>
-          <text x="275" y="98" fontSize="18" textAnchor="middle" fill="#0B0D0C" fontFamily="Bodoni Moda, serif" fontStyle="italic">soy la única opción?</text>
+        <motion.g {...fly({ y: 160, opacity: 0 }, .1)}>{D(108, 226, 200)}</motion.g>
+        <motion.g style={{ originX: '180px', originY: '140px' }} {...fly({ scale: 0, opacity: 0, rotate: -12 }, .7)}>
+        <path d="M176 36 H374 a10 10 0 0 1 10 10 V116 a10 10 0 0 1 -10 10 H206 L180 150 L186 126 H176 a10 10 0 0 1 -10 -10 V46 a10 10 0 0 1 10 -10 Z" fill="#F2EEE6" />
+        <text x="275" y="76" fontSize="18" textAnchor="middle" fill="#0B0D0C" fontFamily={SERIF} fontStyle="italic">¿Cómo que ya no</text>
+        <text x="275" y="100" fontSize="18" textAnchor="middle" fill="#0B0D0C" fontFamily={SERIF} fontStyle="italic">soy la única opción?</text>
         </motion.g>
-        <motion.text x="330" y="230" fontSize="62" textAnchor="middle" fill="#C9A55C" fontFamily="Bodoni Moda, serif" initial={{ opacity: 0, x: 40 }} animate={go ? { opacity: 1, x: 0 } : {}} transition={T(1)}>Au</motion.text>
+        <motion.text {...fly({ x: 140, opacity: 0 }, 1.3, false)} x="330" y="226" fontSize="56" textAnchor="middle" fill="#F2EEE6" fillOpacity=".25" fontFamily={SERIF}>Au</motion.text>
       </g>)}
       {k === 'crown' && (<g>
-        {dollar(200, 240, 200)}
-        <motion.g initial={{ rotate: 0, x: 0, y: 0 }} animate={go ? { rotate: [0, -8, 6, 18, 26], x: [0, -4, 6, 30, 44], y: [0, 0, 2, 16, 30] } : {}} transition={{ duration: calm ? 0 : 3.2, ease: 'easeInOut', delay: calm ? 0 : .4, times: [0, .2, .45, .8, 1] }} style={{ originX: '200px', originY: '80px' }}>
-          <g transform="translate(140 22) scale(.4)"><path d="M24 168 L38 52 L98 112 L150 20 L202 112 L262 52 L276 168 Z" fill="url(#sGold)" stroke="#7B5E2A" strokeWidth="5" strokeLinejoin="round" /><rect x="16" y="160" width="268" height="34" rx="3" fill="#A98A4D" stroke="#7B5E2A" strokeWidth="5" /></g>
-        </motion.g>
-        <defs><linearGradient id="sGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F0D899" /><stop offset="1" stopColor="#8A6A30" /></linearGradient></defs>
+        {D(200, 244, 200)}
+        <motion.g initial={calm ? false : { y: -260, rotate: -40 }} animate={go ? (calm ? { rotate: 22, x: 34, y: 18 } : { y: [-260, 0, -18, 0, 4, 18], x: [0, 0, 0, 6, 22, 34], rotate: [-40, 0, -6, 8, 16, 22] }) : {}} transition={{ duration: calm ? 0 : 3, times: [0, .3, .42, .55, .8, 1], ease: 'easeInOut', delay: .2 }} style={{ originX: '200px', originY: '80px' }}><CrownLine id={id} x={152} y={16} s={.33} w={2} /></motion.g>
       </g>)}
       {k === 'couch' && (<g>
-        <path d="M60 150 Q60 120 90 120 H300 Q330 120 330 150 V200 H60 Z" fill="#173A2D" />
-        <rect x="40" y="180" width="310" height="40" rx="10" fill="#1F4A3A" /><rect x="60" y="220" width="10" height="24" fill="#7B5E2A" /><rect x="320" y="220" width="10" height="24" fill="#7B5E2A" />
-        <motion.g initial={{ opacity: 0, x: -30 }} animate={go ? { opacity: 1, x: 0 } : {}} transition={T(.2)}>{dollar(200, 210, 150, -90)}</motion.g>
-        <motion.g initial={{ opacity: 0, y: 12 }} animate={go ? { opacity: 1, y: 0 } : {}} transition={T(1)}>
-          <rect x="250" y="20" width="130" height="80" fill="#F2EEE6" transform="rotate(4 315 60)" />
-          <text x="262" y="46" fontSize="11" fill="#0B0D0C" fontFamily="Manrope, sans-serif" fontWeight="700" transform="rotate(4 315 60)">EXPEDIENTE: USD</text>
-          <text x="262" y="66" fontSize="11" fill="#0B0D0C" fontFamily="Manrope, sans-serif" transform="rotate(4 315 60)">Crisis de identidad</text>
-          <text x="262" y="84" fontSize="11" fill="#D2332B" fontFamily="Manrope, sans-serif" transform="rotate(4 315 60)">Pronóstico: reservado</text>
-        </motion.g>
+        <g fill="#07100C" stroke={gold} strokeWidth="1.6">
+          <path d="M70 156 Q70 124 100 124 H300 Q330 124 330 156 V196 H70 Z" />
+          <rect x="48" y="184" width="304" height="36" rx="10" />
+          <path d="M70 220 V242 M330 220 V242" />
+        </g>
+        <motion.g {...fly({ x: -300, rotate: -180, opacity: 0 }, .3)}>{D(200, 206, 140, -90)}</motion.g>
+        <motion.g {...fly({ y: -160, rotate: 30, opacity: 0 }, 1.1)}><g transform="rotate(4 316 64)">
+          <rect x="254" y="22" width="126" height="78" fill="#F2EEE6" />
+          <text x="266" y="44" fontSize="10" letterSpacing="1" fill="#0B0D0C" fontFamily="Manrope, sans-serif" fontWeight="700">EXPEDIENTE: USD</text>
+          <text x="266" y="64" fontSize="11" fill="#0B0D0C" fontFamily="Manrope, sans-serif">Crisis de identidad</text>
+          <text x="266" y="84" fontSize="11" fill="#B32620" fontFamily="Manrope, sans-serif">Pronóstico: reservado</text>
+        </g></motion.g>
       </g>)}
       {k === 'allies' && (<g>
-        <path d="M40 220 V120 L70 100 L100 120 V90 H120 V120 L150 100 L180 120 V220 Z" fill="#173A2D" stroke="#C9A55C" strokeOpacity=".5" />
-        <text x="110" y="200" fontSize="70" textAnchor="middle" fill="#F2EEE6" fontFamily="Bodoni Moda, serif">$</text>
-        <rect x="290" y="110" width="80" height="110" fill="#1B2420" stroke="#C9A55C" /><text x="330" y="100" fontSize="12" textAnchor="middle" fill="#C9A55C" fontFamily="Manrope, sans-serif" fontWeight="700">OTRO REINO</text>
-        {[0, 1].map(i => (
-          <motion.g key={i} initial={{ x: 0, opacity: 0 }} animate={go ? { x: 120, opacity: 1 } : {}} transition={{ duration: calm ? 0 : 2.2, ease: 'easeInOut', delay: calm ? 0 : .3 + i * .5 }}>
-            <circle cx={170 - i * 26} cy={162} r="9" fill="#F2EEE6" /><rect x={163 - i * 26} y="174" width="14" height="30" rx="5" fill="#F2EEE6" />
-            <rect x={178 - i * 26} y="186" width="16" height="9" fill="#C9A55C" />
-          </motion.g>
-        ))}
+        <g fill="#07100C" stroke={gold} strokeWidth="1.6">
+          <path d="M40 220 V122 L70 102 L100 122 V92 H120 V122 L150 102 L180 122 V220 Z" />
+          <rect x="292" y="112" width="78" height="108" />
+        </g>
+        <text x="110" y="200" fontSize="70" textAnchor="middle" fontFamily={SERIF} fill={`url(#metal-${id})`}>$</text>
+        <text x="331" y="102" fontSize="10" letterSpacing="1.5" textAnchor="middle" fill="#C9A55C" fontFamily="Manrope, sans-serif" fontWeight="700">OTRO REINO</text>
+        <motion.g fill="#F2EEE6" fillOpacity=".85" initial={calm ? false : { x: -170 }} animate={go ? { x: [-170, 0], y: [0, -3, 0, -3, 0, -3, 0] } : {}} transition={{ duration: calm ? 0 : 2.6, ease: 'easeInOut', delay: .4 }}>
+          <circle cx="232" cy="164" r="8" /><rect x="226" y="175" width="12" height="28" rx="5" /><rect x="240" y="186" width="14" height="8" fill="#C9A55C" />
+          <circle cx="262" cy="164" r="8" /><rect x="256" y="175" width="12" height="28" rx="5" /><rect x="270" y="186" width="14" height="8" fill="#C9A55C" />
+        </motion.g>
+        <path d="M200 222 H380" stroke="#F2EEE6" strokeOpacity=".2" />
       </g>)}
     </svg>
   );
@@ -727,24 +861,37 @@ function Finale() {
   const inView = useInView(ref, { once: true, amount: .45 });
   const calm = useCalm();
   const go = inView || calm;
-  const t = d => ({ duration: calm ? 0 : 1.4, ease: EASE, delay: calm ? 0 : d });
+  const IMPACT = 3.1;
+  const slam = d => ({ initial: { opacity: 0, scale: 1.8, filter: 'blur(14px)' }, animate: go ? { opacity: 1, scale: 1, filter: 'blur(0px)' } : {}, transition: { duration: calm ? 0 : 1.1, ease: CINE, delay: calm ? 0 : d } });
   return (
     <section className="finale" id="final" ref={ref} data-bg="black" aria-label="Final">
-      <div className="finale-stage" aria-hidden="true">
-        <svg viewBox="0 0 600 420" className="finale-svg">
+      <motion.div className="finale-stage" aria-hidden="true" animate={go && !calm ? { x: [0, 0, -10, 9, -6, 4, 0], y: [0, 0, 6, -5, 3, 0, 0] } : {}} transition={{ duration: .6, delay: IMPACT + .8, times: [0, .01, .2, .4, .6, .8, 1] }}>
+        <svg viewBox="0 0 700 460" className="finale-svg">
           <ArtDefs id="fin" />
-          <ellipse cx="300" cy="300" rx="260" ry="120" fill="url(#gGlow)" />
-          <rect x="210" y="250" width="180" height="26" fill="#2A322E" /><rect x="230" y="276" width="140" height="110" fill="url(#gStone)" /><rect x="200" y="386" width="200" height="22" fill="#2A322E" />
-          <motion.g initial={{ y: 0, x: 0, rotate: 0 }} animate={go ? { y: [0, 0, 50, 118], x: [0, 0, 70, 120], rotate: [0, -4, 18, 30] } : {}} transition={{ duration: calm ? 0 : 6, ease: [0.45, 0, 0.2, 1], delay: calm ? 0 : .6, times: [0, .2, .65, 1] }} style={{ originX: '300px', originY: '240px' }}>
-            <g transform="translate(225 170) scale(.5)"><Crown glow={false} /></g>
+          <circle cx="300" cy="220" r="280" fill="url(#light-fin)" />
+          <path d="M210 268 H390 V292 H210 Z M232 292 H368 V400 H232 Z M196 400 H404 V420 H196 Z" fill="#0B100E" stroke="url(#stroke-fin)" strokeWidth="1.4" />
+          <path d="M0 420 H700" stroke="#F2EEE6" strokeOpacity=".12" />
+          <motion.g initial={false}
+            animate={go ? (calm ? { x: 150, y: 150, rotate: 80 } : { x: [0, 0, -6, 8, 40, 120, 180, 176], y: [0, 0, 0, 0, 10, 90, 170, 166], rotate: [0, 0, -7, 7, 30, 75, 92, 90] }) : {}}
+            transition={{ duration: calm ? 0 : IMPACT, delay: calm ? 0 : .8, times: [0, .2, .35, .5, .65, .82, .95, 1], ease: 'easeIn' }}
+            style={{ originX: '300px', originY: '262px' }}>
+            <g transform="translate(205 168) scale(.62)">
+              <path d="M24 168 L38 52 L98 112 L150 20 L202 112 L262 52 L276 168 Z" fill="url(#metal-fin)" stroke="#5A4320" strokeWidth="3" strokeLinejoin="round" />
+              <path d="M18 168 H282 V194 H18 Z" fill="url(#metal-fin)" stroke="#5A4320" strokeWidth="3" />
+              <circle cx="150" cy="181" r="8" fill="#C42F2A" />
+            </g>
           </motion.g>
+          {!calm && [...Array(14)].map((_, i) => {
+            const a = (i / 14) * Math.PI, d = 40 + (i % 4) * 22;
+            return <motion.circle key={i} cx="500" cy="418" r={2 + (i % 3)} fill="#E8CD8A" initial={{ opacity: 0 }} animate={go ? { opacity: [0, .9, 0], x: [0, Math.cos(a) * d * (i % 2 ? 1 : -1)], y: [0, -Math.sin(a) * d * .6] } : {}} transition={{ duration: 1.2, ease: 'easeOut', delay: IMPACT + .75 }} />;
+          })}
         </svg>
-      </div>
+      </motion.div>
       <div className="finale-copy">
-        <motion.p className="fin-1" initial={{ opacity: 0, y: 20 }} animate={go ? { opacity: 1, y: 0 } : {}} transition={t(1.2)}>Los imperios no siempre desaparecen.</motion.p>
-        <motion.p className="fin-2" initial={{ opacity: 0, y: 20 }} animate={go ? { opacity: 1, y: 0 } : {}} transition={t(3.4)}>A veces, simplemente dejan de ser indispensables.</motion.p>
-        <motion.p className="fin-3" initial={{ opacity: 0, scale: .96 }} animate={go ? { opacity: 1, scale: 1 } : {}} transition={t(5.6)}>¿El dólar seguirá siendo el rey?</motion.p>
-        <motion.div className="fin-btns" initial={{ opacity: 0 }} animate={go ? { opacity: 1 } : {}} transition={t(6.6)}>
+        <motion.p className="fin-1" {...slam(IMPACT + 1.6)}>Los imperios no siempre desaparecen.</motion.p>
+        <motion.p className="fin-2" {...slam(IMPACT + 3.2)}>A veces, simplemente dejan de ser indispensables.</motion.p>
+        <motion.p className="fin-3" initial={{ opacity: 0, scale: 2.4, filter: 'blur(20px)' }} animate={go ? { opacity: 1, scale: 1, filter: 'blur(0px)' } : {}} transition={{ duration: calm ? 0 : 1.4, ease: CINE, delay: calm ? 0 : IMPACT + 5 }}>¿El dólar seguirá siendo el rey?</motion.p>
+        <motion.div className="fin-btns" initial={{ opacity: 0, y: 20 }} animate={go ? { opacity: 1, y: 0 } : {}} transition={{ duration: calm ? 0 : 1, delay: calm ? 0 : IMPACT + 6.3 }}>
           <a className="btn-ghost" href="#episodios">Volver a los episodios</a><a className="btn-ghost" href="#fuentes">Ver fuentes</a>
         </motion.div>
       </div>
@@ -804,6 +951,7 @@ function App() {
   const [calmUser, setCalmUserS] = useState(() => store.get('ds-calm', false));
   const setCalmUser = v => { setCalmUserS(v); store.set('ds-calm', v); };
   const [open, setOpen] = useState(null);
+  const [intro, setIntro] = useState(true);
   const [explore, setExplore] = useState(false);
   const [seen, setSeen] = useState(() => store.get('ds-seen', []));
   const fs = useFullscreen();
@@ -818,7 +966,7 @@ function App() {
         <a className="skip" href="#episodios">Saltar a los episodios</a>
         <Nav onExplore={() => setExplore(true)} calmUser={calmUser} setCalmUser={setCalmUser} fs={fs} />
         <main>
-          <Hero onPlay={openEp} resumeIdx={resume} />
+          {intro ? <section className="hero" id="inicio" data-bg="black" aria-label="Portada del documental" /> : <Hero onPlay={openEp} resumeIdx={resume} />}
 
           <section className="row" id="episodios" data-bg="black" aria-labelledby="h-eps">
             <div className="row-head"><h2 id="h-eps" className="row-h">Los episodios</h2><p className="muted">{seen.length} de 6 vistos</p></div>
@@ -838,10 +986,12 @@ function App() {
             <div className="row-head"><h2 id="h-humor" className="row-h">Especial: el dólar en problemas</h2><p className="muted">Escenas breves. Ironía incluida.</p></div>
             <Carousel label="El dólar en problemas">
               {SCENES.map((s, i) => (
-                <motion.figure role="listitem" key={s.k} className="scene" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .8, ease: EASE, delay: i * .08 }} whileHover={{ scale: 1.03 }}>
-                  <Scene k={s.k} />
-                  <figcaption><h3>{s.t}</h3><p className="muted">{s.c}</p></figcaption>
-                </motion.figure>
+                <TiltBox key={s.k} className="scene" i={i}>
+                  <figure style={{ margin: 0 }}>
+                    <Scene k={s.k} />
+                    <figcaption><h3>{s.t}</h3><p className="muted">{s.c}</p></figcaption>
+                  </figure>
+                </TiltBox>
               ))}
             </Carousel>
           </section>
@@ -872,6 +1022,7 @@ function App() {
           </footer>
         </main>
         <AnimatePresence>{open !== null && <EpisodeViewer key="viewer" idx={open} onClose={() => setOpen(null)} onGo={openEp} fs={fs} />}</AnimatePresence>
+        <AnimatePresence>{intro && <Intro key="intro" onDone={() => setIntro(false)} />}</AnimatePresence>
         <AnimatePresence>{explore && <Explore key="explore" onClose={() => setExplore(false)} onOpen={openEp} />}</AnimatePresence>
       </MotionConfig>
     </MotionPref.Provider>
