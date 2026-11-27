@@ -1,9 +1,29 @@
 const { useState, useEffect, useRef, useContext, createContext, useCallback, Fragment } = React;
-const { motion, AnimatePresence, MotionConfig, useScroll, useTransform, useInView, animate, useReducedMotion, useMotionValue, useSpring } = Motion;
+const { motion, AnimatePresence, MotionConfig, useScroll, useTransform, useInView, animate, useReducedMotion, useMotionValue, useSpring, useVelocity } = Motion;
 
 /* ================================================================
    DATA
    ================================================================ */
+const PHOTO_INFO = {
+  hero: { cap: 'El Capitolio de Estados Unidos, de noche', place: 'Washington' },
+  fed: { cap: 'El edificio Eccles, sede de la Reserva Federal, en 1937', place: 'Reserva Federal' },
+  port: { cap: 'Puerto de contenedores de Miami: comercio que se factura en dólares', place: 'Miami' },
+  nyse: { cap: 'La Bolsa de Nueva York, en Wall Street', place: 'Wall Street' },
+  bw1944: { cap: 'Henry Morgenthau inaugura la conferencia de Bretton Woods, julio de 1944', place: 'Bretton Woods, 1944' },
+  bwhotel: { cap: 'El hotel Mount Washington, sede de la conferencia de 1944', place: 'Mount Washington' },
+  goldroom: { cap: 'La Gold Room del hotel Mount Washington, ligada a la conferencia', place: 'Gold Room' },
+  capitol: { cap: 'El Capitolio al anochecer: ahí se aprueba el presupuesto federal', place: 'Capitolio' },
+  vault: { cap: 'Bóveda con lingotes de oro (Archivos Nacionales de EE.UU.)', place: 'La bóveda' },
+  goldbars: { cap: 'Lingotes de oro de 400 onzas, el formato que usan los bancos centrales', place: 'Oro' },
+  shanghai: { cap: 'Lujiazui, el distrito financiero de Shanghái', place: 'Shanghái' },
+  kremlin: { cap: 'El Kremlin de Moscú al anochecer', place: 'Moscú' },
+  rbi: { cap: 'El Banco de la Reserva de la India, en Bombay', place: 'Bombay' },
+  ecb: { cap: 'Sede del Banco Central Europeo y el perfil de Fráncfort', place: 'Fráncfort' },
+  brics: { cap: 'Cumbre de los BRICS en Kazán, octubre de 2024', place: 'Kazán, 2024' },
+};
+const HAS = k => !!(typeof PHOTO_SRC !== 'undefined' && PHOTO_SRC[k]);
+const PH = k => PHOTO_SRC[k];
+
 const SRC = {
   cofer: { t: 'FMI, COFER · 2T 2026 (publicado el 30 de septiembre de 2026)', u: 'https://data.imf.org/en/Dashboards/COFER%20Dashboard' },
   bis: { t: 'BIS, Encuesta Trienal de Bancos Centrales · abril de 2025', u: null },
@@ -18,7 +38,7 @@ const SRC = {
 
 const EPISODES = [
   {
-    n: '01', art: 'globe', title: 'El rey del mundo', q: '¿Cómo llegó el dólar a dominar la economía mundial?', dur: '6 min',
+    n: '01', photo: 'port', gallery: ['port', 'nyse'], art: 'globe', title: 'El rey del mundo', q: '¿Cómo llegó el dólar a dominar la economía mundial?', dur: '6 min',
     hook: 'Imagina un idioma que todos usan en los aeropuertos del mundo, aunque no sea su lengua materna. En el dinero, ese idioma es el dólar.',
     body: ['Una empresa mexicana que compra componentes en Corea, un banco brasileño que presta a una compañía turca, un país que guarda sus ahorros para emergencias: una gran parte de esas operaciones pasa por el dólar.', 'Ninguna ley obliga a hacerlo. Se usa porque casi todos lo aceptan, porque es fácil comprarlo y venderlo en enormes cantidades y porque detrás hay mercados financieros muy profundos.'],
     analogy: 'Es como la red social donde están todos tus amigos: aunque aparezca una mejor, cambiarte cuesta, porque todos siguen ahí.',
@@ -32,7 +52,7 @@ const EPISODES = [
     sources: ['bis', 'cofer', 'brookings', 'fed'],
   },
   {
-    n: '02', art: 'throne', title: 'La conquista del trono', q: 'Bretton Woods, el petróleo y la construcción del sistema.', dur: '7 min',
+    n: '02', photo: 'bw1944', gallery: ['bw1944', 'goldroom'], art: 'throne', title: 'La conquista del trono', q: 'Bretton Woods, el petróleo y la construcción del sistema.', dur: '7 min',
     hook: 'Ningún rey llega solo al trono. El dólar tuvo un momento, un acuerdo y un aliado inesperado: el petróleo.',
     body: ['En 1944, en Bretton Woods, 44 países acordaron un sistema nuevo: sus monedas quedaban fijadas al dólar, y el dólar se podía cambiar por oro a 35 dólares la onza.', 'El 15 de agosto de 1971, el presidente Nixon suspendió esa convertibilidad. En 1974, Estados Unidos y Arabia Saudita sellaron una cooperación económica: el petróleo se siguió vendiendo en dólares y parte de esas ganancias se invirtió en bonos del Tesoro.'],
     analogy: 'En 1944 el dólar era un vale canjeable por oro. En 1971 dejó de canjearse… y la gente siguió aceptando el vale, porque confiaba en quien lo emitía.',
@@ -46,7 +66,7 @@ const EPISODES = [
     sources: ['frh', 'fed'],
   },
   {
-    n: '03', art: 'cracks', title: 'Las primeras grietas', q: 'Deuda, déficits y tensiones internacionales.', dur: '8 min',
+    n: '03', photo: 'capitol', gallery: ['capitol', 'fed'], art: 'cracks', title: 'Las primeras grietas', q: 'Deuda, déficits y tensiones internacionales.', dur: '8 min',
     hook: 'Hasta las mejores construcciones muestran grietas. Las del dólar todavía no llegan a los cimientos, pero ya se notan en las paredes.',
     body: ['La deuda federal de Estados Unidos llegó a 40.2 billones de dólares al cierre de septiembre de 2026. En 2016 era de 19.6 billones. (Un billón es un millón de millones.)', 'En el año fiscal 2026, el gobierno ingresó 5.4 billones y gastó 7.4. La deuda en manos del público alcanzó el 100% del PIB, el nivel más alto desde 1946. Además, en 2022 el G7 y la Unión Europea congelaron parte de las reservas del banco central ruso: muchos gobiernos tomaron nota de que los ahorros en dólares también pueden quedar bloqueados.'],
     analogy: 'Una familia que cada año gana 5.4 y gasta 7.4 cubre la diferencia con la tarjeta de crédito. Mientras el banco confíe, no pasa nada. La pregunta es cuánto tiempo seguirá confiando.',
@@ -60,7 +80,7 @@ const EPISODES = [
     sources: ['gao', 'cbo'],
   },
   {
-    n: '04', art: 'rivals', title: 'Los nuevos retadores', q: 'China, BRICS y las alternativas al dólar.', dur: '7 min',
+    n: '04', photo: 'brics', gallery: ['brics', 'shanghai'], art: 'rivals', title: 'Los nuevos retadores', q: 'China, BRICS y las alternativas al dólar.', dur: '7 min',
     hook: 'En la sala de espera del trono hay varios aspirantes. Ninguno está listo para sentarse, pero todos están tomando nota.',
     body: ['El euro es la segunda moneda de reserva: 20.60% del total. El yuan apenas llega al 2.11% de las reservas, aunque aparece en el 8.5% de las operaciones de divisas y China opera su propio sistema de pagos internacionales (CIPS) desde 2015.', 'Los BRICS se ampliaron en 2024 y 2025 y discuten pagos en monedas locales, pero no tienen una moneda común. Mientras tanto, los bancos centrales compraron 863 toneladas de oro en 2025: un activo que no depende de ningún gobierno.'],
     analogy: 'El yuan es como un restaurante nuevo con muy buena cocina que no te deja llevarte la comida cuando quieras: atractivo, pero con restricciones. Así funcionan los controles de capital de China.',
@@ -74,7 +94,7 @@ const EPISODES = [
     sources: ['cofer', 'bis', 'swift', 'wgc'],
   },
   {
-    n: '05', art: 'quake', title: 'El trono tiembla', q: '¿Qué sucede cuando una moneda pierde su hegemonía?', dur: '6 min',
+    n: '05', photo: 'vault', gallery: ['vault', 'goldbars'], art: 'quake', title: 'El trono tiembla', q: '¿Qué sucede cuando una moneda pierde su hegemonía?', dur: '6 min',
     hook: 'Perder la corona no es lo mismo que perder la cabeza.',
     body: ['En 1999, cerca del 71% de las reservas mundiales estaba en dólares. En el segundo trimestre de 2026, el 56.70%. Sigue siendo el líder, pero ocupa menos espacio en las bóvedas del mundo.', 'La historia tiene un precedente: la libra esterlina fue la moneda dominante hasta la primera mitad del siglo XX. Cedió ese lugar al dólar y sigue existiendo. Perder la hegemonía cambió su influencia; no la hizo desaparecer.'],
     analogy: 'Es pasar de ser el único restaurante del pueblo a ser el más popular de una calle llena de opciones.',
@@ -89,7 +109,7 @@ const EPISODES = [
     sources: ['cofer'],
   },
   {
-    n: '06', art: 'network', title: 'El nuevo orden', q: '¿Estamos avanzando hacia un mundo multipolar?', dur: '8 min',
+    n: '06', photo: 'shanghai', gallery: ['ecb', 'kremlin'], art: 'network', title: 'El nuevo orden', q: '¿Estamos avanzando hacia un mundo multipolar?', dur: '8 min',
     hook: 'Si el futuro tiene varios reyes, ¿quién gobierna el reino?',
     body: ['Nadie puede afirmar hoy cómo terminará esta historia. Lo que sí se observa son señales: diversificación de reservas, más oro, más comercio en monedas locales y sistemas de pago alternativos.', 'También hay contrapesos: en las crisis, los inversionistas siguen buscando dólares, y ninguna otra moneda reúne al mismo tiempo confianza, liquidez y mercados tan profundos. Explora los cuatro escenarios posibles.'],
     analogy: 'Pasar de una sola autopista a una red de carreteras: llegas a más lugares, pero el tráfico se vuelve más difícil de coordinar.',
@@ -105,12 +125,12 @@ const EPISODES = [
 ];
 
 const ACTORS = {
-  usa: { n: 'Estados Unidos', r: 'El emisor', m: 'Que el mundo siga ahorrando y endeudándose en dólares: así se financia con más facilidad.', c: 'Que el comercio global se siga facturando en su moneda.', g: 'Las sanciones financieras funcionan porque casi todo el sistema pasa por el dólar.', f: '56.70% de las reservas mundiales', fs: 'FMI, COFER, 2T 2026' },
-  chn: { n: 'China', r: 'El aspirante', m: 'Internacionalizar el yuan sin abrir del todo la entrada y salida de capitales.', c: 'Facturar en yuanes parte de su comercio. Opera su sistema de pagos CIPS desde 2015.', g: 'Reducir su exposición a sanciones financieras de Estados Unidos.', f: '2.11% de las reservas · 3.13% de los pagos en SWIFT', fs: 'FMI, 2T 2026 · SWIFT, ene 2026' },
-  rus: { n: 'Rusia', r: 'El excluido', m: 'Tras el congelamiento de parte de sus reservas en 2022, reducir el peso del dólar y del euro en sus ahorros.', c: 'Comerciar con sus socios en rublos, yuanes u otras monedas.', g: 'Impulsar alternativas al sistema financiero occidental dentro de los BRICS.', f: '2022: el G7 y la UE congelan parte de sus reservas', fs: 'Hecho documentado' },
-  ind: { n: 'India', r: 'El equilibrista', m: 'Desde 2022, su banco central permite liquidar comercio internacional en rupias.', c: 'Ganar margen en sus compras de energía y en su comercio con el Sur Global.', g: 'Participa en los BRICS sin romper su relación estratégica con Estados Unidos.', f: '2022: pagos internacionales en rupias habilitados', fs: 'Banco de la Reserva de la India' },
-  brics: { n: 'BRICS', r: 'El club', m: 'Discutir pagos entre miembros en monedas locales. No tienen una moneda común.', c: 'Aumentar el comercio entre sus economías sin pasar necesariamente por el dólar.', g: 'Ampliarse: Egipto, Etiopía, Irán y Emiratos Árabes Unidos (2024); Indonesia (2025).', f: 'No existe una moneda BRICS', fs: 'Existen proyectos de pago, no una divisa común' },
-  eu: { n: 'Unión Europea', r: 'El segundo de a bordo', m: 'El euro es la segunda moneda de reserva y el BCE promueve su papel internacional.', c: 'Un gran bloque comercial que factura buena parte de sus intercambios en euros.', g: 'Es aliado de Estados Unidos: compite con el dólar sin buscar destronarlo.', f: '20.60% de las reservas · 28.9% del mercado de divisas', fs: 'FMI, 2T 2026 · BIS, 2025' },
+  usa: { photo: 'hero', n: 'Estados Unidos', r: 'El emisor', m: 'Que el mundo siga ahorrando y endeudándose en dólares: así se financia con más facilidad.', c: 'Que el comercio global se siga facturando en su moneda.', g: 'Las sanciones financieras funcionan porque casi todo el sistema pasa por el dólar.', f: '56.70% de las reservas mundiales', fs: 'FMI, COFER, 2T 2026' },
+  chn: { photo: 'shanghai', n: 'China', r: 'El aspirante', m: 'Internacionalizar el yuan sin abrir del todo la entrada y salida de capitales.', c: 'Facturar en yuanes parte de su comercio. Opera su sistema de pagos CIPS desde 2015.', g: 'Reducir su exposición a sanciones financieras de Estados Unidos.', f: '2.11% de las reservas · 3.13% de los pagos en SWIFT', fs: 'FMI, 2T 2026 · SWIFT, ene 2026' },
+  rus: { photo: 'kremlin', n: 'Rusia', r: 'El excluido', m: 'Tras el congelamiento de parte de sus reservas en 2022, reducir el peso del dólar y del euro en sus ahorros.', c: 'Comerciar con sus socios en rublos, yuanes u otras monedas.', g: 'Impulsar alternativas al sistema financiero occidental dentro de los BRICS.', f: '2022: el G7 y la UE congelan parte de sus reservas', fs: 'Hecho documentado' },
+  ind: { photo: 'rbi', n: 'India', r: 'El equilibrista', m: 'Desde 2022, su banco central permite liquidar comercio internacional en rupias.', c: 'Ganar margen en sus compras de energía y en su comercio con el Sur Global.', g: 'Participa en los BRICS sin romper su relación estratégica con Estados Unidos.', f: '2022: pagos internacionales en rupias habilitados', fs: 'Banco de la Reserva de la India' },
+  brics: { photo: 'brics', n: 'BRICS', r: 'El club', m: 'Discutir pagos entre miembros en monedas locales. No tienen una moneda común.', c: 'Aumentar el comercio entre sus economías sin pasar necesariamente por el dólar.', g: 'Ampliarse: Egipto, Etiopía, Irán y Emiratos Árabes Unidos (2024); Indonesia (2025).', f: 'No existe una moneda BRICS', fs: 'Existen proyectos de pago, no una divisa común' },
+  eu: { photo: 'ecb', n: 'Unión Europea', r: 'El segundo de a bordo', m: 'El euro es la segunda moneda de reserva y el BCE promueve su papel internacional.', c: 'Un gran bloque comercial que factura buena parte de sus intercambios en euros.', g: 'Es aliado de Estados Unidos: compite con el dólar sin buscar destronarlo.', f: '20.60% de las reservas · 28.9% del mercado de divisas', fs: 'FMI, 2T 2026 · BIS, 2025' },
 };
 const ACTOR_GROUP = { usa: ['usa'], chn: ['chn'], rus: ['rus'], ind: ['ind'], eu: ['eu'], brics: ['brics', 'chn', 'rus', 'ind'] };
 
@@ -174,6 +194,7 @@ function CountUp({ to, dec = 0, plain }) {
 
 const Reveal = ({ children, delay = 0, y = 70, className, as = 'div', ...rest }) => {
   const M = motion[as];
+  if (as === 'h2') return <M className={className} style={{ transformPerspective: 900, transformOrigin: '50% 100%' }} initial={{ opacity: 0, y: 110, rotateX: -70, filter: 'blur(14px)' }} whileInView={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }} viewport={{ once: true, margin: '-8% 0px' }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1], delay }} {...rest}>{children}</M>;
   return <M className={className} initial={{ opacity: 0, y, filter: 'blur(10px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }} viewport={{ once: true, margin: '-8% 0px' }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay }} {...rest}>{children}</M>;
 };
 
@@ -190,13 +211,13 @@ const ArtDefs = ({ id }) => (
     <radialGradient id={`bg-${id}`} cx=".7" cy=".42" r=".9"><stop offset="0" stopColor="#173D2F" /><stop offset=".36" stopColor="#0A1D16" /><stop offset="1" stopColor="#040605" /></radialGradient>
     <radialGradient id={`light-${id}`}><stop offset="0" stopColor="#E8CD8A" stopOpacity=".26" /><stop offset=".6" stopColor="#E8CD8A" stopOpacity=".05" /><stop offset="1" stopColor="#E8CD8A" stopOpacity="0" /></radialGradient>
     <linearGradient id={`beam-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F4EBD2" stopOpacity=".10" /><stop offset=".6" stopColor="#F4EBD2" stopOpacity="0" /></linearGradient>
-    <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stopColor="#040605" stopOpacity="0" /><stop offset="1" stopColor="#040605" stopOpacity=".92" /></linearGradient>
+    <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stopColor="#040605" stopOpacity="0" /><stop offset="1" stopColor="#040605" stopOpacity=".7" /></linearGradient>
     <linearGradient id={`stone-${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#0E1311" /><stop offset=".45" stopColor="#2B3430" /><stop offset=".6" stopColor="#3A4540" /><stop offset="1" stopColor="#0C100E" /></linearGradient>
     <filter id={`glow-${id}`} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
   </defs>
 );
-const Atmos = ({ id, cx = 1150, cy = 420, r = 620 }) => (<>
-  <rect width="1600" height="900" fill={`url(#bg-${id})`} />
+const Atmos = ({ id, cx = 1150, cy = 420, r = 620, clear }) => (<>
+  <rect width="1600" height="900" fill={`url(#bg-${id})`} opacity={clear ? .32 : 1} />
   <circle cx={cx} cy={cy} r={r} fill={`url(#light-${id})`} />
   <path d={`M${cx - 520} -40 L${cx - 120} -40 L${cx + 380} 940 L${cx - 240} 940 Z`} fill={`url(#beam-${id})`} />
 </>);
@@ -218,12 +239,12 @@ const ThroneLine = ({ id, x, y, s = 1 }) => (
   </g>
 );
 
-function KeyArt({ v, id }) {
+function KeyArt({ v, id, clear }) {
   return (
     <svg className="keyart" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label={ART_LABEL[v]}>
       <ArtDefs id={id} />
       {v === 'hero' && (<g>
-        <Atmos id={id} cx={1150} cy={430} r={700} />
+        <Atmos clear={clear} id={id} cx={1150} cy={430} r={700} />
         <path d="M0 780 L1600 780" stroke="#F2EEE6" strokeOpacity=".06" />
         <path d="M520 560 L640 600 L720 590 L800 650 L880 640 L960 720 L1060 700 L1160 790 L1600 860" fill="none" stroke="#D2332B" strokeOpacity=".55" strokeWidth="2" className="redline" pathLength="1" />
         <Glyph id={id} x={1150} y={835} s={980} />
@@ -231,7 +252,7 @@ function KeyArt({ v, id }) {
         <CrownLine id={id} x={1018} y={10} s={.9} w={2.4} />
       </g>)}
       {v === 'globe' && (<g>
-        <Atmos id={id} cx={1100} cy={460} r={560} />
+        <Atmos clear={clear} id={id} cx={1100} cy={460} r={560} />
         <g fill="none" stroke={`url(#stroke-${id})`} strokeOpacity=".35" strokeWidth="1.5">
           <circle cx="1100" cy="480" r="310" />
           {[70, 150, 230].map(r => <ellipse key={r} cx="1100" cy="480" rx={r} ry="310" />)}
@@ -241,32 +262,32 @@ function KeyArt({ v, id }) {
         <CrownLine id={id} x={1010} y={70} s={.6} />
       </g>)}
       {v === 'throne' && (<g>
-        <Atmos id={id} cx={1100} cy={420} r={560} />
+        <Atmos clear={clear} id={id} cx={1100} cy={420} r={560} />
         <ThroneLine id={id} x={900} y={160} />
         <Glyph id={id} x={1100} y={540} s={300} />
         {[0, 1, 2].map(i => <path key={i} d={`M${880 + i * 150} 860 L${1010 + i * 150} 860 L${990 + i * 150} 800 L${900 + i * 150} 800 Z`} fill="none" stroke={`url(#stroke-${id})`} strokeWidth="2" />)}
       </g>)}
       {v === 'cracks' && (<g>
-        <Atmos id={id} cx={1120} cy={380} r={560} />
+        <Atmos clear={clear} id={id} cx={1120} cy={380} r={560} />
         {[880, 1060, 1240].map((x, i) => <g key={x}><rect x={x} y="120" width="120" height="700" fill={`url(#stone-${id})`} /><rect x={x - 14} y="92" width="148" height="28" fill="#1A201D" /></g>)}
         <path d="M940 120 L922 260 L962 380 L918 520 L956 650 L930 820" fill="none" stroke="#E0453C" strokeWidth="2.5" filter={`url(#glow-${id})`} />
         <path d="M1130 260 L1100 380 L1134 460 M1100 380 L1076 430" fill="none" stroke="#E0453C" strokeWidth="2" filter={`url(#glow-${id})`} />
         <text x="1120" y="560" fontSize="200" textAnchor="middle" fontFamily={SERIF} fill="none" stroke={`url(#stroke-${id})`} strokeWidth="1.5" opacity=".7">$</text>
       </g>)}
       {v === 'rivals' && (<g>
-        <Atmos id={id} cx={1180} cy={420} r={520} />
+        <Atmos clear={clear} id={id} cx={1180} cy={420} r={520} />
         <ellipse cx="1180" cy="790" rx="420" ry="34" fill="#000" fillOpacity=".6" />
         {[['€', 780], ['¥', 960], ['Au', 1460]].map(([g, x]) => <text key={g} x={x} y="760" fontSize="200" textAnchor="middle" fontFamily={SERIF} fill="#F2EEE6" fillOpacity=".13">{g}</text>)}
         <Glyph id={id} x={1200} y={740} s={480} />
       </g>)}
       {v === 'quake' && (<g>
-        <Atmos id={id} cx={1120} cy={420} r={560} />
+        <Atmos clear={clear} id={id} cx={1120} cy={420} r={560} />
         <g transform="rotate(-5 1120 560)"><ThroneLine id={id} x={920} y={170} /><Glyph id={id} x={1120} y={550} s={280} /></g>
         <g transform="rotate(20 1330 240)"><CrownLine id={id} x={1250} y={150} s={.5} /></g>
         <path d="M480 820 L760 820 L780 770 L800 870 L820 730 L840 900 L860 790 L880 820 L1600 820" fill="none" stroke="#E0453C" strokeWidth="2" filter={`url(#glow-${id})`} />
       </g>)}
       {v === 'network' && (<g>
-        <Atmos id={id} cx={1160} cy={440} r={560} />
+        <Atmos clear={clear} id={id} cx={1160} cy={440} r={560} />
         {[[1000, 300, 1220, 440], [1220, 440, 1440, 280], [1220, 440, 1160, 660], [1000, 300, 1160, 660], [1440, 280, 1500, 600], [1160, 660, 1500, 600], [820, 520, 1000, 300], [820, 520, 1160, 660]].map((l, i) => <line key={i} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} stroke="#E8CD8A" strokeOpacity=".3" strokeWidth="1.2" />)}
         {[['€', 1000, 300, 48], ['¥', 1440, 280, 44], ['Au', 1160, 660, 42], ['£', 1500, 600, 34], ['₹', 820, 520, 32]].map(([g, x, y, r]) => <g key={g}><circle cx={x} cy={y} r={r} fill="#07100C" stroke={`url(#stroke-${id})`} strokeWidth="1.5" /><text x={x} y={y + r * .34} fontSize={r * .95} textAnchor="middle" fontFamily={SERIF} fill="#F2EEE6" fillOpacity=".85">{g}</text></g>)}
         <circle cx="1220" cy="440" r="86" fill="#07100C" stroke={`url(#stroke-${id})`} strokeWidth="2" />
@@ -274,6 +295,15 @@ function KeyArt({ v, id }) {
       </g>)}
       <rect width="1600" height="900" fill={`url(#fade-${id})`} />
     </svg>
+  );
+}
+function Poster({ v, id, photo }) {
+  const p = photo && HAS(photo);
+  return (
+    <div className="poster">
+      {p && <img className="ph" src={PH(photo)} alt="" loading="lazy" decoding="async" />}
+      <KeyArt v={v} id={id} clear={p} />
+    </div>
   );
 }
 const ART_LABEL = { hero: 'Un enorme signo de dólar de oro con una grieta roja, una corona de línea dorada y una tendencia roja descendente', globe: 'Un globo de líneas doradas y el signo de dólar en oro', throne: 'Un trono de líneas doradas con el dólar sentado sobre lingotes', cracks: 'Columnas de piedra atravesadas por grietas rojas', rivals: 'Un dólar dorado iluminado, observado en la penumbra por el euro, el yuan y el oro', quake: 'Un trono inclinado, una corona que resbala y una línea sísmica roja', network: 'Una constelación de monedas conectadas alrededor del dólar' };
@@ -566,14 +596,17 @@ function Hero({ onPlay, resumeIdx }) {
   const bgX = useTransform(sx, v => v * -18), bgY = useTransform(sy, v => v * -12);
   const gX = useTransform(sx, v => v * -45), gY = useTransform(sy, v => v * -30);
   const cX = useTransform(sx, v => v * -90), cY = useTransform(sy, v => v * -60);
-  const move = e => { if (calm) return; mx.set(e.clientX / innerWidth - .5); my.set(e.clientY / innerHeight - .5); };
+  const px = useMotionValue(-999), py = useMotionValue(-999);
+  const spotX = useSpring(px, { stiffness: 90, damping: 20 }), spotY = useSpring(py, { stiffness: 90, damping: 20 });
+  const move = e => { if (calm) return; mx.set(e.clientX / innerWidth - .5); my.set(e.clientY / innerHeight - .5); const r = e.currentTarget.getBoundingClientRect(); px.set(e.clientX - r.left); py.set(e.clientY - r.top); };
   const drop = calm ? false : undefined;
   return (
     <section className="hero" id="inicio" ref={ref} data-bg="black" aria-label="Portada del documental" onPointerMove={move}>
       <div className="hero-art" aria-hidden="true">
         <motion.div className="layer" style={{ y: yBg }}><motion.div className="layer" style={{ x: bgX, y: bgY }}>
+          {HAS('hero') && <motion.img className="ph hero-ph" src={PH('hero')} alt="" initial={drop ?? { scale: 1.3, opacity: 0 }} animate={{ scale: 1.05, opacity: 1 }} transition={{ opacity: { duration: 2.4 }, scale: { duration: 16, ease: [0.2, 0, 0.2, 1] } }} />}
           <svg className="keyart" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-            <ArtDefs id="hb" /><Atmos id="hb" cx={1150} cy={430} r={720} />
+            <ArtDefs id="hb" /><Atmos id="hb" cx={1150} cy={430} r={720} clear={HAS('hero')} />
             <path d="M0 780 L1600 780" stroke="#F2EEE6" strokeOpacity=".06" />
             <motion.path d="M480 540 L600 590 L690 575 L780 650 L870 630 L960 720 L1060 700 L1170 800 L1600 870" fill="none" stroke="#D2332B" strokeOpacity=".7" strokeWidth="2.5" filter="url(#glow-hb)" initial={drop ?? { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.6, ease: 'easeInOut', delay: 1.8 }} />
           </svg>
@@ -605,6 +638,7 @@ function Hero({ onPlay, resumeIdx }) {
         <GoldDust />
       </div>
       <div className="hero-shade" aria-hidden="true" />
+      {!calm && <motion.div className="spot" aria-hidden="true" style={{ left: spotX, top: spotY }} />}
       <motion.div className="hero-copy" style={{ y: yText, opacity: fade }}>
         <motion.p className="badge" initial={drop ?? { opacity: 0, x: -60 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1, ease: CINE, delay: .6 }}><span className="badge-mark">$</span> Documental original</motion.p>
         <h1 className="hero-title"><FlyTitle className="t1" text="La hegemonía" delay={.9} /><FlyTitle className="t2 shine" text="del dólar" delay={1.4} stagger={.06} /></h1>
@@ -612,8 +646,8 @@ function Hero({ onPlay, resumeIdx }) {
         <motion.div className="hero-meta" initial={drop ?? { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.7, duration: 1, ease: CINE }}><span className="match">Datos verificados</span><span>2026</span><span className="box">6 episodios</span><span>Economía global</span><span>Geopolítica</span></motion.div>
         <motion.p className="hero-desc" initial={drop ?? { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.9, duration: 1, ease: CINE }}>Durante décadas, una moneda dominó el comercio, las reservas y las finanzas del mundo. Hoy, nuevas fuerzas están cuestionando su poder.</motion.p>
         <motion.div className="hero-btns" initial={drop ?? { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 3.1, duration: 1, ease: CINE }}>
-          <motion.button type="button" className="btn-play" onClick={() => onPlay(resumeIdx)} whileHover={{ scale: 1.06 }} whileTap={{ scale: .95 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>{resumeIdx > 0 ? `Continuar: episodio ${EPISODES[resumeIdx].n}` : 'Reproducir documental'}</motion.button>
-          <motion.a href="#episodios" className="btn-ghost" whileHover={{ scale: 1.06 }} whileTap={{ scale: .95 }}><span aria-hidden="true">＋</span> Explorar episodios</motion.a>
+          <Magnetic><motion.button type="button" className="btn-play" onClick={() => onPlay(resumeIdx)} whileHover={{ scale: 1.06 }} whileTap={{ scale: .95 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>{resumeIdx > 0 ? `Continuar: episodio ${EPISODES[resumeIdx].n}` : 'Reproducir documental'}</motion.button></Magnetic>
+          <Magnetic><motion.a href="#episodios" className="btn-ghost" whileHover={{ scale: 1.06 }} whileTap={{ scale: .95 }}><span aria-hidden="true">＋</span> Explorar episodios</motion.a></Magnetic>
         </motion.div>
       </motion.div>
       <motion.div className="scroll-cue" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 3.6 }}><span>Desliza</span><i /></motion.div>
@@ -634,6 +668,14 @@ function Carousel({ label, children, id }) {
       <button type="button" className={'car-arrow r' + (edges[1] ? ' off' : '')} onClick={() => go(1)} aria-label={`Siguiente en ${label}`} tabIndex={edges[1] ? -1 : 0}>›</button>
     </div>
   );
+}
+
+function Magnetic({ children }) {
+  const calm = useCalm();
+  const x = useMotionValue(0), y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 220, damping: 14 }), sy = useSpring(y, { stiffness: 220, damping: 14 });
+  const move = e => { if (calm) return; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left - r.width / 2) * .35); y.set((e.clientY - r.top - r.height / 2) * .45); };
+  return <motion.span className="magnet" style={{ x: sx, y: sy }} onPointerMove={move} onPointerLeave={() => { x.set(0); y.set(0); }}>{children}</motion.span>;
 }
 
 /* Cards fly in from the side in 3D and tilt with the pointer */
@@ -659,7 +701,7 @@ function EpisodeCard({ ep, i, onOpen, seen }) {
   return (
     <TiltBox className="ep-card" i={i}>
       <button type="button" className="ep-btn" onClick={() => onOpen(i)} aria-label={`Ver episodio ${ep.n}: ${ep.title}`}>
-        <div className="ep-art"><KeyArt v={ep.art} id={'c' + i} /><span className="ep-num" aria-hidden="true">{ep.n}</span>
+        <div className="ep-art"><Poster v={ep.art} id={'c' + i} photo={ep.photo} /><span className="ep-num" aria-hidden="true">{ep.n}</span>
           <span className="ep-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg></span>
           {seen && <span className="ep-seen"><i /></span>}
         </div>
@@ -697,7 +739,7 @@ function EpisodeViewer({ idx, onClose, onGo, fs }) {
         <AnimatePresence mode="wait">
           <motion.article key={idx} className="episode" initial={{ opacity: 0, x: 160, filter: 'blur(14px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -160, filter: 'blur(14px)' }} transition={{ duration: .8, ease: [0.22, 1, 0.36, 1] }}>
             <header className="ep-cover">
-              <motion.div className="ep-cover-art" initial={{ scale: 1.45, filter: 'blur(8px)' }} animate={{ scale: 1, filter: 'blur(0px)' }} transition={{ duration: 2.8, ease: [0.22, 1, 0.36, 1] }}><KeyArt v={ep.art} id={'v' + idx} /></motion.div>
+              <motion.div className="ep-cover-art" initial={{ scale: 1.45, filter: 'blur(8px)' }} animate={{ scale: 1, filter: 'blur(0px)' }} transition={{ duration: 2.8, ease: [0.22, 1, 0.36, 1] }}><Poster v={ep.art} id={'v' + idx} photo={ep.photo} /></motion.div>
               <motion.div className="lb lb-top" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1], delay: .15 }} />
               <motion.div className="lb lb-bot" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1], delay: .15 }} />
               <div className="ep-cover-copy">
@@ -709,11 +751,12 @@ function EpisodeViewer({ idx, onClose, onGo, fs }) {
             <div className="ep-body">
               <Reveal as="p" className="ep-hook">{ep.hook}</Reveal>
               <div className="ep-text">{ep.body.map((p, i) => <Reveal as="p" key={i} delay={i * .1}>{p}</Reveal>)}</div>
+              {ep.gallery.some(HAS) && <div className="gallery">{ep.gallery.filter(HAS).map((k, gi) => <GalleryShot key={k} k={k} i={gi} />)}</div>}
               <Reveal className="analogy"><p className="kick">Dicho de otra forma</p><p>{ep.analogy}</p></Reveal>
               <div className="ep-stats">
                 {ep.stats.map((s, i) => (
                   <Reveal className="ep-stat" key={i} delay={i * .12}>
-                    <p className="ep-stat-v">{s.approx ? '≈' : ''}<CountUp to={s.v} dec={s.d} plain={s.plain} />{s.u}</p>
+                    <motion.p className="ep-stat-v" initial={{ scale: .6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 120, damping: 12, delay: .2 + i * .12 }}>{s.approx ? '≈' : ''}<CountUp to={s.v} dec={s.d} plain={s.plain} />{s.u}</motion.p>
                     <p className="ep-stat-l">{s.l}</p>
                     {s.s && <p className="src">{SRC[s.s].t}</p>}
                   </Reveal>
@@ -732,7 +775,7 @@ function EpisodeViewer({ idx, onClose, onGo, fs }) {
                 {idx > 0 && <button type="button" className="btn-ghost" onClick={() => onGo(idx - 1)}>← Episodio {EPISODES[idx - 1].n}</button>}
                 {idx < 5 ? (
                   <motion.button type="button" className="next-card" onClick={() => onGo(idx + 1)} whileHover={{ scale: 1.02 }}>
-                    <div className="next-art"><KeyArt v={EPISODES[idx + 1].art} id={'n' + idx} /></div>
+                    <div className="next-art"><Poster v={EPISODES[idx + 1].art} id={'n' + idx} photo={EPISODES[idx + 1].photo} /></div>
                     <div><p className="kick">Siguiente episodio</p><h4>{EPISODES[idx + 1].n} · {EPISODES[idx + 1].title}</h4><p className="muted">{EPISODES[idx + 1].q}</p></div>
                     <span className="next-play" aria-hidden="true">▶</span>
                   </motion.button>
@@ -821,6 +864,75 @@ function Scene({ k }) {
 }
 
 /* ================================================================
+   PHOTOGRAPHY
+   ================================================================ */
+function GalleryShot({ k, i }) {
+  const ref = useRef(null);
+  const calm = useCalm();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], calm ? ['0%', '0%'] : ['-12%', '12%']);
+  return (
+    <motion.figure ref={ref} className={'shot shot-' + i} initial={calm ? false : { opacity: 0, x: i ? 160 : -160, rotate: i ? 5 : -5 }} whileInView={{ opacity: 1, x: 0, rotate: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div className="shot-frame" initial={calm ? false : { clipPath: i ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)' }} whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 1.4, ease: [0.76, 0, 0.24, 1], delay: .15 }}>
+        <motion.img src={PH(k)} alt={PHOTO_INFO[k].cap} style={{ y, scale: 1.25 }} loading="lazy" decoding="async" />
+        <motion.span className="shot-sweep" aria-hidden="true" initial={{ x: '-120%' }} whileInView={{ x: '220%' }} viewport={{ once: true }} transition={{ duration: 1.6, ease: 'easeInOut', delay: 1.1 }} />
+      </motion.div>
+      <figcaption>{PHOTO_INFO[k].cap}<span>{PHOTO_META[k] ? `Foto: ${PHOTO_META[k].artist || 'dominio público'} · ${PHOTO_META[k].license}` : ''}</span></figcaption>
+    </motion.figure>
+  );
+}
+
+function Filmstrip() {
+  const ref = useRef(null);
+  const calm = useCalm();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const x1 = useTransform(scrollYProgress, [0, 1], calm ? ['-10%', '-10%'] : ['8%', '-48%']);
+  const x2 = useTransform(scrollYProgress, [0, 1], calm ? ['-30%', '-30%'] : ['-52%', '6%']);
+  const rot = useTransform(scrollYProgress, [0, 1], calm ? [-3, -3] : [-7, 2]);
+  const sc = useTransform(scrollYProgress, [0, .5, 1], calm ? [1, 1, 1] : [1.15, 1, 1.1]);
+  const { scrollY } = useScroll();
+  const vel = useSpring(useVelocity(scrollY), { stiffness: 120, damping: 30 });
+  const skew = useTransform(vel, [-2500, 0, 2500], calm ? [0, 0, 0] : [10, 0, -10]);
+  const rowA = ['hero', 'nyse', 'port', 'fed', 'capitol', 'bw1944', 'vault', 'goldroom'].filter(HAS);
+  const rowB = ['shanghai', 'kremlin', 'ecb', 'rbi', 'brics', 'goldbars', 'bwhotel', 'goldroom', 'nyse', 'port'].filter(HAS);
+  if (!rowA.length) return null;
+  const Item = ({ k }) => (
+    <figure className="film-item"><img src={PH(k)} alt={PHOTO_INFO[k].cap} loading="lazy" decoding="async" /><figcaption><b>{PHOTO_INFO[k].place}</b><span>{PHOTO_INFO[k].cap}</span></figcaption></figure>
+  );
+  return (
+    <section className="film" ref={ref} data-bg="black" aria-labelledby="h-film">
+      <div className="wrap film-head">
+        <Reveal as="p" className="kick">El tablero, en imágenes</Reveal>
+        <Reveal as="h2" id="h-film" className="sec-h">Un sistema. <em>Muchas capitales.</em></Reveal>
+      </div>
+      <motion.div className="film-rows" style={{ rotate: rot, scale: sc }}>
+        <motion.div className="film-row" style={{ x: x1, skewX: skew }}>{rowA.map((k, i) => <Item key={k + i} k={k} />)}</motion.div>
+        <motion.div className="film-row" style={{ x: x2, skewX: skew }}>{rowB.map((k, i) => <Item key={k + i} k={k} />)}</motion.div>
+      </motion.div>
+    </section>
+  );
+}
+
+const TICKER = [
+  ['FMI', 'El dólar representa el 56.70% de las reservas mundiales (2T 2026)'],
+  ['BIS', 'El dólar participa en el 89.2% de las operaciones de divisas (abril de 2025)'],
+  ['GAO', 'La deuda federal de EE.UU. llega a 40.2 billones de dólares (septiembre de 2026)'],
+  ['CBO', 'Déficit de 2.0 billones de dólares en el año fiscal 2026'],
+  ['WGC', 'Los bancos centrales compraron 863 toneladas de oro en 2025'],
+  ['SWIFT', 'El yuan alcanza el 3.13% de los pagos globales (enero de 2026)'],
+  ['FMI', 'El euro sube a 20.60% de las reservas mundiales (2T 2026)'],
+];
+function Ticker() {
+  const items = [...TICKER, ...TICKER];
+  return (
+    <div className="ticker" role="region" aria-label="Datos clave">
+      <span className="ticker-label"><i /> Datos clave</span>
+      <div className="ticker-track"><div className="ticker-move">{items.map(([s, t], i) => <span key={i} className="ticker-item" aria-hidden={i >= TICKER.length}><b>{s}</b>{t}</span>)}</div></div>
+    </div>
+  );
+}
+
+/* ================================================================
    MAP
    ================================================================ */
 function WorldBoard() {
@@ -839,6 +951,7 @@ function WorldBoard() {
       </div>
       <AnimatePresence mode="wait">
         <motion.article key={a} className="actor-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: .45, ease: EASE }} aria-live="polite">
+          {HAS(act.photo) && <div className="actor-ph"><motion.img src={PH(act.photo)} alt={PHOTO_INFO[act.photo].cap} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1] }} /><span>{PHOTO_INFO[act.photo].place}</span></div>}
           <p className="kick">{act.r}</p>
           <h3>{act.n}</h3>
           <dl>
@@ -967,11 +1080,14 @@ function App() {
         <Nav onExplore={() => setExplore(true)} calmUser={calmUser} setCalmUser={setCalmUser} fs={fs} />
         <main>
           {intro ? <section className="hero" id="inicio" data-bg="black" aria-label="Portada del documental" /> : <Hero onPlay={openEp} resumeIdx={resume} />}
+          <Ticker />
 
           <section className="row" id="episodios" data-bg="black" aria-labelledby="h-eps">
             <div className="row-head"><h2 id="h-eps" className="row-h">Los episodios</h2><p className="muted">{seen.length} de 6 vistos</p></div>
             <Carousel label="Episodios">{EPISODES.map((e, i) => <EpisodeCard key={e.n} ep={e} i={i} onOpen={openEp} seen={seen.includes(i)} />)}</Carousel>
           </section>
+
+          <Filmstrip />
 
           <section className="doc" id="documental" data-bg="green" aria-labelledby="h-doc">
             <div className="wrap">
@@ -1016,6 +1132,7 @@ function App() {
               <p className="kick">Fuentes y fechas de los datos</p>
               <h2 className="sec-h small">Cada número tiene <em>dirección.</em></h2>
               <ul className="src-list">{Object.values(SRC).map(s => <li key={s.t}>{s.u ? <a href={s.u} target="_blank" rel="noopener noreferrer">{s.t}</a> : s.t}</li>)}</ul>
+              {typeof PHOTO_META !== 'undefined' && <><p className="kick" style={{ marginTop: 32 }}>Créditos fotográficos (Wikimedia Commons)</p><ul className="src-list">{Object.entries(PHOTO_META).map(([k, m]) => <li key={k}><a href={m.page} target="_blank" rel="noopener noreferrer">{m.title}</a> · {m.artist || 'Autor no indicado'} · {m.license}</li>)}</ul></>}
               <p className="muted small">«Billón» se usa en sentido hispano: un millón de millones (en inglés, <i>trillion</i>). Cifras consultadas en noviembre de 2026. Los escenarios son conceptuales, no pronósticos. Dollar Studios es una marca ficticia creada para este proyecto educativo.</p>
               <div className="foot-bottom"><Logo /><span className="muted small">Documental interactivo · 2026</span></div>
             </div>
